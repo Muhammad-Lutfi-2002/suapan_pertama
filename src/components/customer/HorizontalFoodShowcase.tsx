@@ -1,25 +1,29 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Product } from '../../types';
+import type { Product } from '../../types';
 import { ProductCard } from './ProductCard';
 import { gsap, prefersReducedMotion, ScrollTrigger } from '../../utils/gsapSetup';
-import { PinkFloralOrnament } from '../common/PinkOrnaments';
+import { SectionHeading } from '../ui/SectionHeading';
+import { IconButton } from '../ui/Button';
+import { EmptyState } from '../ui/EmptyState';
 
 interface HorizontalFoodShowcaseProps {
   id?: string;
+  headingId?: string;
   kicker?: string;
   title: string;
   subtitle?: string;
   products: Product[];
   serviceDate: string;
   bgVariant?: 'white' | 'cream';
-  headerRightSlot?: React.ReactNode;
-  emptySlot?: React.ReactNode;
-  showOrnament?: boolean;
+  headerRightSlot?: ReactNode;
+  emptySlot?: ReactNode;
 }
 
 export function HorizontalFoodShowcase({
   id,
+  headingId,
   kicker,
   title,
   subtitle,
@@ -28,8 +32,10 @@ export function HorizontalFoodShowcase({
   bgVariant = 'white',
   headerRightSlot,
   emptySlot,
-  showOrnament = false,
 }: HorizontalFoodShowcaseProps) {
+  const generatedId = useId();
+  const resolvedHeadingId = headingId || (id ? `${id}-heading` : generatedId);
+
   const sectionRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -55,8 +61,6 @@ export function HorizontalFoodShowcase({
     }
 
     const reduced = prefersReducedMotion();
-    let activeSt: ScrollTrigger | null = null;
-
     const mm = gsap.matchMedia();
 
     mm.add('(min-width: 1024px)', () => {
@@ -81,29 +85,7 @@ export function HorizontalFoodShowcase({
       setProgressRatio(0);
       if (progressEl) gsap.set(progressEl, { scaleX: 0 });
 
-      // Stagger entrance of card interiors as showcase enters viewport
-      const cardInners = track.querySelectorAll('.showcase-card-inner');
-      if (cardInners.length > 0) {
-        gsap.fromTo(
-          cardInners,
-          { opacity: 0, y: 24 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            stagger: 0.06,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 82%',
-              once: true,
-            },
-          }
-        );
-      }
-
-      // Pinned horizontal scroll scrubbed to vertical scroll
+      // Scroll horizontal digerakkan oleh guliran vertikal halaman selama section menempel.
       const tween = gsap.to(track, {
         x: () => -getDist(),
         ease: 'none',
@@ -122,33 +104,14 @@ export function HorizontalFoodShowcase({
               progressEl.style.transform = `scaleX(${Math.max(0.08, p)})`;
             }
             setProgressRatio(p);
-            const idx = Math.min(
-              totalItems,
-              Math.max(1, Math.round(p * (totalItems - 1)) + 1)
+            setActiveIndex(
+              Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1))
             );
-            setActiveIndex(idx);
           },
         },
       });
 
-      activeSt = tween.scrollTrigger || null;
-      stRef.current = activeSt;
-
-      // Subtle parallax on optional ornament inside pinned showcase
-      const ornament = section.querySelector('[data-showcase-ornament]');
-      if (ornament) {
-        gsap.to(ornament, {
-          x: -55,
-          rotation: 12,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 64px',
-            end: () => `+=${Math.max(360, getDist() + 140)}`,
-            scrub: 1,
-          },
-        });
-      }
+      stRef.current = tween.scrollTrigger || null;
 
       return () => {
         stRef.current = null;
@@ -192,8 +155,9 @@ export function HorizontalFoodShowcase({
     if (progressEl) {
       progressEl.style.transform = `scaleX(${Math.max(0.12, p)})`;
     }
-    const idx = Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1));
-    setActiveIndex(idx);
+    setActiveIndex(
+      Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1))
+    );
   };
 
   const handleStep = (direction: -1 | 1) => {
@@ -208,130 +172,118 @@ export function HorizontalFoodShowcase({
 
     const viewport = viewportRef.current;
     if (!viewport) return;
-    const cardWidth = Math.min(340, viewport.clientWidth * 0.8);
+    const cardWidth = Math.min(320, viewport.clientWidth * 0.8);
     viewport.scrollBy({ left: direction * cardWidth, behavior: 'smooth' });
   };
 
   const bgClass = bgVariant === 'cream' ? 'bg-canvas' : 'bg-white';
 
   return (
-    <div className="showcase-pin-outer relative">
-      <section
-        id={id}
-        ref={sectionRef}
-        className={`${bgClass} relative py-12 md:py-16 overflow-x-clip`}
-      >
-        {showOrnament && (
-          <PinkFloralOrnament
-            className="hidden lg:block absolute -right-12 top-10 w-56 h-56 opacity-60"
-            speed={0}
-          />
-        )}
+    <section
+      id={id}
+      ref={sectionRef}
+      aria-labelledby={resolvedHeadingId}
+      className={`${bgClass} relative overflow-x-clip py-8 lg:py-10`}
+    >
+      <div className="container-page relative">
+        <SectionHeading
+          id={resolvedHeadingId}
+          kicker={kicker}
+          title={title}
+          description={subtitle}
+          action={headerRightSlot}
+          className="mb-6"
+        />
 
-        <div className="max-w-[1200px] mx-auto px-4 md:px-6 relative z-10">
-          {/* Header Row */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7">
-            <div className="showcase-heading-block">
-              {kicker && (
-                <span className="text-xs font-semibold text-primary block">
-                  {kicker}
-                </span>
-              )}
-              <h2
-                className="font-editorial text-2xl md:text-3xl font-bold text-ink mt-1"
-                style={{ textWrap: 'balance' }}
-              >
-                {title}
-              </h2>
-              {subtitle && (
-                <p className="text-sm text-muted mt-1 max-w-xl">
-                  {subtitle}
-                </p>
-              )}
+        {totalItems === 0 ? (
+          <div className="rounded-2xl border border-line bg-canvas/70">
+            {emptySlot || (
+              <EmptyState
+                title="Belum ada menu untuk ditampilkan"
+                description="Silakan kembali lagi nanti atau jelajahi menu lainnya."
+              />
+            )}
+          </div>
+        ) : (
+          <>
+            <div
+              ref={viewportRef}
+              onScroll={handleViewportScroll}
+              role="group"
+              aria-label={`Daftar menu ${title}`}
+              tabIndex={isPinnedMode ? undefined : 0}
+              className={
+                isPinnedMode
+                  ? 'overflow-hidden pb-2'
+                  : 'no-scrollbar -mx-4 snap-x snap-mandatory overflow-x-auto scroll-smooth pb-3 px-4 md:mx-0 md:px-0'
+              }
+            >
+              <div ref={trackRef} className="flex items-stretch gap-5 will-change-transform">
+                {products.map((prod) => (
+                  <div
+                    key={prod.id}
+                    className="w-[78vw] max-w-[320px] shrink-0 snap-start sm:w-[300px] md:w-[310px] lg:w-[300px] xl:w-[310px]"
+                  >
+                    <ProductCard product={prod} serviceDate={serviceDate} />
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3">
-              {headerRightSlot}
-
-              {totalItems > 0 && (
+            {totalItems > 1 && (
+              <div className="mt-4 flex items-center gap-3 sm:gap-4">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-muted tabular-nums mr-1">
-                    {String(activeIndex).padStart(2, '0')} / {String(totalItems).padStart(2, '0')}
-                  </span>
-                  <button
-                    type="button"
+                  <IconButton
+                    variant="secondary"
+                    size="icon"
+                    label={`Geser ${title} ke kiri`}
                     onClick={() => handleStep(-1)}
                     disabled={progressRatio <= 0.02}
-                    aria-label={`Geser ${title} ke kiri`}
-                    className="w-9 h-9 rounded-full border border-line bg-white hover:border-primary hover:text-primary disabled:opacity-35 flex items-center justify-center text-ink transition-colors"
                   >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
+                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  </IconButton>
+                  <IconButton
+                    variant="secondary"
+                    size="icon"
+                    label={`Geser ${title} ke kanan`}
                     onClick={() => handleStep(1)}
                     disabled={progressRatio >= 0.98}
-                    aria-label={`Geser ${title} ke kanan`}
-                    className="w-9 h-9 rounded-full border border-line bg-white hover:border-primary hover:text-primary disabled:opacity-35 flex items-center justify-center text-ink transition-colors"
                   >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </IconButton>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Showcase Track */}
-          {totalItems === 0 ? (
-            emptySlot || null
-          ) : (
-            <>
-              <div
-                ref={viewportRef}
-                onScroll={handleViewportScroll}
-                className={
-                  isPinnedMode
-                    ? 'overflow-hidden pb-2'
-                    : 'overflow-x-auto snap-x snap-mandatory scroll-smooth pb-3 -mx-4 px-4 md:mx-0 md:px-0'
-                }
-              >
-                <div
-                  ref={trackRef}
-                  className="flex gap-5 items-stretch will-change-transform"
+                <span
+                  aria-hidden="true"
+                  className="text-xs font-bold tabular-nums text-muted"
                 >
-                  {products.map((prod) => (
-                    <div
-                      key={prod.id}
-                      className="showcase-card-inner shrink-0 w-[78vw] sm:w-[46vw] md:w-[320px] lg:w-[310px] xl:w-[325px] snap-start flex flex-col"
-                    >
-                      <ProductCard product={prod} serviceDate={serviceDate} />
-                    </div>
-                  ))}
-                </div>
-              </div>
+                  {String(activeIndex).padStart(2, '0')} / {String(totalItems).padStart(2, '0')}
+                </span>
+                <span className="sr-only">
+                  Menampilkan item {activeIndex} dari {totalItems}
+                </span>
 
-              {/* Progress Indicator */}
-              <div className="mt-5 flex items-center gap-4">
-                <div className="flex-1 h-1.5 rounded-full bg-line/60 overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-pill bg-line/70"
+                >
                   <div
                     ref={progressFillRef}
-                    className="h-full w-full bg-primary origin-left rounded-full will-change-transform"
+                    className="h-full w-full origin-left rounded-pill bg-primary will-change-transform"
                     style={{
                       transform: `scaleX(${Math.max(0.08, progressRatio)})`,
                     }}
                   />
                 </div>
-                <span className="hidden lg:inline-block text-[11px] font-semibold text-muted whitespace-nowrap">
-                  {isPinnedMode ? 'Gulir untuk menjelajah menu' : 'Semua menu tampil'}
-                </span>
-                <span className="lg:hidden text-[11px] font-semibold text-muted whitespace-nowrap">
-                  Geser ke samping
+
+                <span className="hidden whitespace-nowrap text-[11px] font-semibold text-muted lg:inline">
+                  {isPinnedMode ? 'Gulir untuk menjelajah' : 'Geser untuk menjelajah'}
                 </span>
               </div>
-            </>
-          )}
-        </div>
-      </section>
-    </div>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }

@@ -1,35 +1,46 @@
-export function BrandLogo({ compact = false }: { compact?: boolean }) {
+import { cn } from '../../lib/cn';
+
+interface BrandLogoProps {
+  compact?: boolean;
+  className?: string;
+}
+
+// Cap merek: segel burgundy dengan rantang susun tiga tingkat.
+export function BrandMark({ className }: { className?: string }) {
   return (
-    <div className="flex items-center gap-2.5 shrink-0">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 250 250"
-        className={compact ? 'w-8 h-8 shrink-0' : 'w-9 h-9 shrink-0'}
-        aria-hidden="true"
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 48 48"
+      className={cn('shrink-0', className)}
+      aria-hidden="true"
+    >
+      <circle cx="24" cy="24" r="24" fill="var(--color-primary)" />
+      <path
+        d="M17 14.5C17 8.8 31 8.8 31 14.5"
+        fill="none"
+        stroke="var(--color-terracotta)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <circle cx="24" cy="16.2" r="2" fill="var(--color-saffron)" />
+      <rect x="12.5" y="19" width="23" height="5.2" rx="2.6" fill="var(--color-surface)" />
+      <rect x="12.5" y="25.6" width="23" height="5.2" rx="2.6" fill="var(--color-rose)" />
+      <rect x="12.5" y="32.2" width="23" height="5.2" rx="2.6" fill="var(--color-surface)" />
+    </svg>
+  );
+}
+
+export function BrandLogo({ compact = false, className }: BrandLogoProps) {
+  return (
+    <div className={cn('flex items-center gap-2.5 shrink-0', className)}>
+      <BrandMark className={compact ? 'w-8 h-8' : 'w-9 h-9'} />
+      <span
+        className={cn(
+          'font-editorial font-semibold tracking-tight text-ink whitespace-nowrap shrink-0 leading-none',
+          compact ? 'text-lg' : 'text-xl'
+        )}
       >
-        <g
-          fill="none"
-          stroke="#D9798B"
-          strokeWidth="13"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M42 132 Q125 45 208 132" />
-          <path d="M56 126 V208 Q125 246 194 208 V126" />
-          <path d="M92 151 V207" />
-          <path d="M158 151 V207" />
-          <path d="M125 144 V211" />
-          <path d="M111 144 Q111 166 125 166 Q139 166 139 144" />
-          <path
-            d="M125 36 C105 12 78 31 90 52 C101 68 125 79 125 79 C125 79 149 68 160 52 C172 31 145 12 125 36Z"
-            fill="#F5C5CD"
-            stroke="#D9798B"
-            strokeWidth="9"
-          />
-        </g>
-      </svg>
-      <span className="font-editorial text-xl font-bold tracking-tight text-ink whitespace-nowrap shrink-0">
-        Suapan Pertama
+        Suapan <span className="text-primary">Pertama</span>
       </span>
     </div>
   );

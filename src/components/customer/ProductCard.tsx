@@ -1,10 +1,14 @@
 import { Link } from 'react-router-dom';
-import { Plus, Minus, Star } from 'lucide-react';
+import { Plus, Star } from 'lucide-react';
 import { Product } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { TODAY_DATE } from '../../data/mockData';
-import { formatRupiah } from '../../utils/format';
 import { FoodImage } from '../common/FoodImage';
+import { Button } from '../ui/Button';
+import { Stamp, type StampTone } from '../ui/Badge';
+import { Price } from '../ui/Price';
+import { QuantityStepper } from '../ui/QuantityStepper';
+import { cn } from '../../lib/cn';
 
 interface ProductCardProps {
   product: Product;
@@ -16,7 +20,7 @@ export function ProductCard({ product, serviceDate = TODAY_DATE }: ProductCardPr
   const category = categories.find((c) => c.id === product.categoryId);
   const avail = getProductAvailability(product.id, serviceDate);
 
-  // Check if product (with empty note) is already in cart for this date
+  // Item yang sama (produk + tanggal + tanpa catatan) digabung dalam satu stepper.
   const cartMatch = cart.find(
     (c) => c.productId === product.id && c.serviceDate === serviceDate && c.note === ''
   );
@@ -26,118 +30,100 @@ export function ProductCard({ product, serviceDate = TODAY_DATE }: ProductCardPr
 
   const isSoldOut = avail.available <= 0;
   const lowStock = !isSoldOut && avail.available <= 5;
+  const lineMax = cartMatch
+    ? Math.max(cartMatch.quantity, avail.available - (totalInCart - cartMatch.quantity))
+    : 1;
 
-  // Choose at most 1 subtle highlight tag
-  const topTag = isSoldOut
-    ? 'Habis'
+  const stamp: { label: string; tone: StampTone } | null = isSoldOut
+    ? { label: 'Habis', tone: 'ink' }
     : product.isNew
-    ? 'Baru'
-    : product.isBestSeller
-    ? 'Best Seller'
-    : avail.hasDiscount
-    ? 'Promo'
-    : null;
+      ? { label: 'Baru', tone: 'terracotta' }
+      : product.isBestSeller
+        ? { label: 'Best Seller', tone: 'primary' }
+        : avail.hasDiscount
+          ? { label: 'Promo', tone: 'saffron' }
+          : null;
+
+  const stockMeta = isSoldOut
+    ? { text: 'Kuota hari ini habis', textClass: 'text-brick', dotClass: 'bg-brick' }
+    : lowStock
+      ? { text: `Tersisa ${avail.available} porsi`, textClass: 'text-saffron-strong', dotClass: 'bg-saffron' }
+      : { text: `Tersedia ${avail.available} porsi`, textClass: 'text-leaf-strong', dotClass: 'bg-leaf' };
 
   return (
-    <article className="group h-full bg-white rounded-xl border border-line overflow-hidden flex flex-row-reverse sm:flex-col">
-      <Link to={`/menu/${product.id}?date=${serviceDate}`} className="relative block shrink-0 w-28 h-28 m-3 rounded-lg sm:m-0 sm:w-full sm:h-auto sm:aspect-[4/3] sm:rounded-none overflow-hidden bg-tint">
+    <article className="group flex h-full flex-row overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-[transform,box-shadow,border-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lift sm:flex-col">
+      <Link
+        to={`/menu/${product.id}?date=${serviceDate}`}
+        aria-label={`Lihat ${product.name}`}
+        className="relative m-3 block h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-tint sm:m-0 sm:aspect-[4/3] sm:h-auto sm:w-full sm:rounded-none"
+      >
         <FoodImage
           src={product.image}
           alt={product.name}
-          className={`w-full h-full object-cover ${isSoldOut ? 'grayscale' : ''}`}
+          className={cn(
+            'h-full w-full object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.03]',
+            isSoldOut && 'grayscale'
+          )}
         />
-        {topTag && (
-          <span
-            className={`absolute top-0 left-0 px-2 py-1 rounded-br-lg text-[11px] font-bold ${
-              topTag === 'Habis'
-                ? 'bg-ink/85 text-white'
-                : topTag === 'Baru'
-                ? 'bg-primary text-white'
-                : topTag === 'Best Seller'
-                ? 'bg-canvas text-ink border border-line'
-                : 'bg-tint text-primary'
-            }`}
-          >
-            {topTag}
-          </span>
+        {stamp && (
+          <Stamp tone={stamp.tone} className="absolute left-2.5 top-2.5">
+            {stamp.label}
+          </Stamp>
         )}
       </Link>
 
-      <div className="p-3 sm:p-4 min-w-0 flex-1 flex flex-col">
-        {/* Clean unboxed metadata */}
-        <div className="flex items-center justify-between gap-2 text-xs text-muted mb-1">
-          <span className="truncate">{category?.name || 'Masakan Rumahan'}</span>
-          <span className="inline-flex items-center gap-1 shrink-0 tabular-nums">
-            <Star className="w-3.5 h-3.5 fill-[#D9A441] text-[#D9A441]" />
+      <div className="flex min-w-0 flex-1 flex-col p-3 pr-3.5 sm:p-4">
+        <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted">
+          <span className="truncate font-medium">{category?.name || 'Masakan Rumahan'}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
+            <Star className="h-3.5 w-3.5 fill-saffron text-saffron-strong" aria-hidden="true" />
             <span className="font-semibold text-ink">{product.ratingAvg.toFixed(1)}</span>
+            <span className="sr-only">dari 5 bintang</span>
           </span>
         </div>
 
         <Link
           to={`/menu/${product.id}?date=${serviceDate}`}
-          className="text-base font-bold text-ink hover:text-primary transition-colors line-clamp-2 leading-snug"
+          className="line-clamp-2 text-base font-bold leading-snug text-ink transition-colors duration-150 hover:text-primary"
         >
           {product.name}
         </Link>
 
-        <p className="text-xs text-muted mt-1 line-clamp-1">
-          {product.shortDesc}
-        </p>
+        <p className="mt-1 line-clamp-1 text-xs text-muted">{product.shortDesc}</p>
 
-        <div className="mt-auto pt-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            {avail.hasDiscount && (
-              <div className="text-xs text-muted line-through tabular-nums">
-                {formatRupiah(avail.basePrice)}
-              </div>
-            )}
-            <div className="text-base font-extrabold text-ink tabular-nums">
-              {formatRupiah(avail.effectivePrice)}
-            </div>
-            <div className="text-[11px] font-medium mt-0.5 tabular-nums">
-              {isSoldOut ? (
-                <span className="text-[#C0504D]">Kuota hari ini habis</span>
-              ) : lowStock ? (
-                <span className="text-[#8A5A0B]">Tersisa {avail.available} porsi</span>
-              ) : (
-                <span className="text-[#4F6B45]">Tersedia {avail.available} porsi</span>
-              )}
-            </div>
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-3">
+          <div className="min-w-0">
+            <Price
+              amount={avail.effectivePrice}
+              originalAmount={avail.hasDiscount ? avail.basePrice : undefined}
+              size="md"
+            />
+            <p className={cn('mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold', stockMeta.textClass)}>
+              <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', stockMeta.dotClass)} />
+              {stockMeta.text}
+            </p>
           </div>
 
           {cartMatch ? (
-            <div className="inline-flex items-center rounded-md border border-primary bg-tint-soft h-11 px-1">
-              <button
-                type="button"
-                onClick={() => updateCartQty(cartMatch.id, cartMatch.quantity - 1)}
-                aria-label={`Kurangi ${product.name}`}
-                className="w-9 h-9 flex items-center justify-center text-primary hover:bg-white rounded-full transition-colors"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="px-2 text-xs font-bold text-ink tabular-nums">
-                {cartMatch.quantity}
-              </span>
-              <button
-                type="button"
-                onClick={() => updateCartQty(cartMatch.id, cartMatch.quantity + 1)}
-                disabled={totalInCart >= avail.available}
-                aria-label={`Tambah ${product.name}`}
-                className="w-9 h-9 flex items-center justify-center text-primary hover:bg-white rounded-full transition-colors disabled:opacity-40"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <QuantityStepper
+              value={cartMatch.quantity}
+              min={0}
+              max={lineMax}
+              size="sm"
+              itemLabel={product.name}
+              onChange={(next) => updateCartQty(cartMatch.id, next)}
+            />
           ) : (
-            <button
-              type="button"
+            <Button
+              size="md"
+              className="px-4"
               disabled={isSoldOut}
               onClick={() => addToCart(product.id, serviceDate, 1, '')}
-              className="h-11 px-4 active:scale-95 rounded-md bg-primary hover:bg-primary-hover disabled:bg-line disabled:text-muted disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+              aria-label={isSoldOut ? `${product.name} habis` : `Tambah ${product.name} ke keranjang`}
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{isSoldOut ? 'Habis' : 'Tambah'}</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

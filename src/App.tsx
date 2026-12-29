@@ -42,10 +42,13 @@ const AdminContentPage = lazy(() => import('./pages/admin/AdminContentPage').the
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage').then((m) => ({ default: m.AdminAnalyticsPage })));
 const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage').then((m) => ({ default: m.AdminSettingsPage })));
 
+// Design Foundation
+const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const titles: Record<string, string> = { menu: 'Menu', 'menu-hari-ini': 'Menu Hari Ini', cart: 'Keranjang', checkout: 'Checkout', payment: 'Pembayaran', orders: 'Pesanan', profile: 'Akun', about: 'Tentang Kami', contact: 'Kontak', admin: 'Admin' };
+    const titles: Record<string, string> = { menu: 'Menu', 'menu-hari-ini': 'Menu Hari Ini', cart: 'Keranjang', checkout: 'Checkout', payment: 'Pembayaran', orders: 'Pesanan', profile: 'Akun', about: 'Tentang Kami', contact: 'Kontak', admin: 'Admin', 'design-system': 'Fondasi Visual' };
     const title = titles[pathname.split('/')[1]];
     document.title = title ? `${title} | Suapan Pertama` : 'Suapan Pertama — Masakan Rumahan & Katering Harian';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
@@ -61,6 +64,9 @@ export default function App() {
         <ScrollToTop />
         <Suspense fallback={<PageLoader />}>
         <Routes>
+          {/* Design Foundation Reference */}
+          <Route path="/design-system" element={<DesignSystemPage />} />
+
           {/* Customer Website Routes */}
           <Route element={<CustomerLayout />}>
             <Route path="/" element={<HomePage />} />
