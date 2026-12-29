@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">
+  <rect width="900" height="300" fill="#FFF9F8"/>
+  <g transform="translate(45 35)" fill="none" stroke="#D9798B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 132 Q125 45 208 132"/>
+    <path d="M56 126 V208 Q125 246 194 208 V126"/>
+    <path d="M92 151 V207"/><path d="M158 151 V207"/>
+    <path d="M125 144 V211"/>
+    <path d="M111 144 Q111 166 125 166 Q139 166 139 144"/>
+    <path d="M125 36 C105 12 78 31 90 52 C101 68 125 79 125 79 C125 79 149 68 160 52 C172 31 145 12 125 36Z" fill="#F5C5CD" stroke="#D9798B" stroke-width="8"/>
+  </g>
+  <g fill="#56372F">
+    <text x="300" y="130" font-family="Georgia,serif" font-size="78" font-weight="bold" letter-spacing="-2">Suapan</text>
+    <text x="300" y="211" font-family="Georgia,serif" font-size="78" font-weight="bold" letter-spacing="-2">Pertama</text>
+  </g>
+  <text x="304" y="255" fill="#A97878" font-family="Arial,sans-serif" font-size="23" letter-spacing="2">HOMEMADE FOOD &amp; CATERING</text>
+</svg>

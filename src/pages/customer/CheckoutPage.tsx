@@ -1,0 +1,1043 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { z } from 'zod';
+import {
+  CheckCircle2,
+  MapPin,
+  Store,
+  Truck,
+  Bike,
+  Package,
+  Clock,
+  CreditCard,
+  QrCode,
+  Building2,
+  Smartphone,
+  ShieldCheck,
+  AlertCircle,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { DELIVERY_TIME_SLOTS, TODAY_DATE } from '../../data/mockData';
+import {
+  formatDateID,
+  formatRupiah,
+  isValidWhatsapp,
+  normalizeWhatsapp,
+} from '../../utils/format';
+import { DeliveryMethodCode, PaymentMethod } from '../../types';
+import { FoodImage } from '../../components/common/FoodImage';
+
+const customerSchema = z.object({
+  customerName: z.string().min(2, 'Nama minimal 2 karakter').max(60),
+  customerPhone: z.string().refine(isValidWhatsapp, 'Nomor WhatsApp harus diawali 08 atau +62 (10-14 digit)'),
+});
+
+export function CheckoutPage() {
+  const {
+    cart,
+    products,
+    activeCustomer,
+    deliveryMethods,
+    serviceAreas,
+    content,
+    settings,
+    getProductAvailability,
+    validateVoucher,
+    createOrder,
+    showToast,
+  } = useApp();
+
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const targetDate = searchParams.get('date') || cart[0]?.serviceDate || TODAY_DATE;
+  const initialVoucher = searchParams.get('voucher') || '';
+
+  const checkoutItems = useMemo(
+    () => cart.filter((c) => c.serviceDate === targetDate),
+    [cart, targetDate]
+  );
+
+  // Idempotency key per checkout session (BR-06)
+  const [idempotencyKey] = useState(
+    () => `idem-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  );
+
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [isGuestMode, setIsGuestMode] = useState(!activeCustomer);
+
+  // Step 1: Customer info
+  const [customerName, setCustomerName] = useState(activeCustomer?.name || '');
+  const [customerPhone, setCustomerPhone] = useState(activeCustomer?.phoneWa || '');
+  const [customerEmail, setCustomerEmail] = useState(activeCustomer?.email || '');
+
+  // Step 2: Delivery Method & Address
+  const defaultAddress =
+    activeCustomer?.addresses.find((a) => a.isDefault) || activeCustomer?.addresses[0];
+  const [selectedMethod, setSelectedMethod] = useState<DeliveryMethodCode>('INTERNAL');
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(defaultAddress?.id || 'custom');
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(
+    defaultAddress?.zoneId || serviceAreas[0]?.id || ''
+  );
+  const [recipientName, setRecipientName] = useState(
+    defaultAddress?.recipientName || activeCustomer?.name || ''
+  );
+  const [recipientPhone, setRecipientPhone] = useState(
+    defaultAddress?.recipientPhone || activeCustomer?.phoneWa || ''
+  );
+  const [addressLine, setAddressLine] = useState(defaultAddress?.addressLine || '');
+  const [courierNote, setCourierNote] = useState(defaultAddress?.courierNote || '');
+
+  // Step 3: Schedule
+  const [selectedSlot, setSelectedSlot] = useState(DELIVERY_TIME_SLOTS[1].label);
+  const [customerNote, setCustomerNote] = useState('');
+
+  // Step 4: Payment
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('QRIS');
+  const [vaBank, setVaBank] = useState(settings.enabledVaBanks[0] || 'BCA');
+  const [voucherCode, setVoucherCode] = useState(initialVoucher);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const subtotal = checkoutItems.reduce((sum, ci) => {
+    const avail = getProductAvailability(ci.productId, targetDate);
+    return sum + avail.effectivePrice * ci.quantity;
+  }, 0);
+
+  const activeArea = serviceAreas.find((a) => a.id === selectedZoneId);
+  const shippingFee = useMemo(() => {
+    if (selectedMethod === 'PICKUP') return 0;
+    if (!activeArea) return 0;
+    if (selectedMethod === 'INTERNAL') return activeArea.internalFee;
+    if (selectedMethod === 'GOSEND') return activeArea.gosendEstimateFee;
+    if (selectedMethod === 'SHOPEE_DELIVERY') return activeArea.shopeeEstimateFee;
+    return 0;
+  }, [selectedMethod, activeArea]);
+
+  const voucherRes = voucherCode
+    ? validateVoucher(voucherCode, subtotal, selectedMethod)
+    : null;
+  const discountTotal = voucherRes?.valid ? voucherRes.discountAmount : 0;
+  const shippingDiscount = voucherRes?.valid
+    ? Math.min(shippingFee, voucherRes.shippingDiscount)
+    : 0;
+  const grandTotal = Math.max(0, subtotal - discountTotal + shippingFee - shippingDiscount);
+
+  const handleSelectSavedAddress = (addrId: string) => {
+    setSelectedAddressId(addrId);
+    const addr = activeCustomer?.addresses.find((a) => a.id === addrId);
+    if (addr) {
+      setSelectedZoneId(addr.zoneId);
+      setRecipientName(addr.recipientName);
+      setRecipientPhone(addr.recipientPhone);
+      setAddressLine(`${addr.addressLine}, ${addr.kelurahan}, ${addr.kecamatan}`);
+      setCourierNote(addr.courierNote || '');
+    }
+  };
+
+  const validateStepAndNext = (targetStep: 1 | 2 | 3 | 4 | 5) => {
+    setFormError('');
+    if (targetStep > 1) {
+      const check = customerSchema.safeParse({ customerName, customerPhone });
+      if (!check.success) {
+        setFormError(check.error.issues[0].message);
+        setStep(1);
+        return;
+      }
+    }
+    if (targetStep > 2 && selectedMethod !== 'PICKUP') {
+      if (!selectedZoneId || !activeArea) {
+        setFormError('Pilih kecamatan/wilayah layanan yang tersedia.');
+        setStep(2);
+        return;
+      }
+      if (subtotal < activeArea.minSpend) {
+        setFormError(
+          `Minimal belanja untuk ${activeArea.kecamatan} adalah ${formatRupiah(activeArea.minSpend)}.`
+        );
+        setStep(2);
+        return;
+      }
+      if (addressLine.trim().length < 10) {
+        setFormError('Lengkapi alamat tujuan minimal 10 karakter.');
+        setStep(2);
+        return;
+      }
+      if (!isValidWhatsapp(recipientPhone || customerPhone)) {
+        setFormError('Nomor telepon penerima tidak valid.');
+        setStep(2);
+        return;
+      }
+    }
+    setStep(targetStep);
+  };
+
+  const handleSubmitOrder = () => {
+    setFormError('');
+    const check = customerSchema.safeParse({ customerName, customerPhone });
+    if (!check.success) {
+      setFormError(check.error.issues[0].message);
+      setStep(1);
+      return;
+    }
+    if (selectedMethod !== 'PICKUP' && addressLine.trim().length < 10) {
+      setFormError('Alamat pengiriman belum lengkap.');
+      setStep(2);
+      return;
+    }
+    if (!agreedTerms) {
+      setFormError('Centang persetujuan syarat dan kebijakan pembatalan.');
+      return;
+    }
+
+    setSubmitting(true);
+    const channelLabel =
+      paymentMethod === 'QRIS'
+        ? 'QRIS Dinamis'
+        : paymentMethod === 'VA'
+        ? `${vaBank} Virtual Account`
+        : 'ShopeePay (Simulasi)';
+
+    const res = createOrder({
+      idempotencyKey,
+      serviceDate: targetDate,
+      items: checkoutItems,
+      customerName: customerName.trim(),
+      customerPhone: normalizeWhatsapp(customerPhone),
+      customerEmail: customerEmail.trim() || undefined,
+      isGuest: isGuestMode || !activeCustomer,
+      deliveryMethod: selectedMethod,
+      zoneId: selectedZoneId,
+      addressText:
+        selectedMethod === 'PICKUP'
+          ? content.storeAddress
+          : `${addressLine.trim()}${activeArea ? `, Kec. ${activeArea.kecamatan}, ${activeArea.city}` : ''}`,
+      recipientName: (recipientName || customerName).trim(),
+      recipientPhone: normalizeWhatsapp(recipientPhone || customerPhone),
+      courierNote: courierNote.trim(),
+      slotLabel: selectedSlot,
+      customerNote: customerNote.trim(),
+      voucherCode: voucherRes?.valid ? voucherRes.voucher?.code : undefined,
+      paymentMethod,
+      paymentChannel: channelLabel,
+    });
+
+    setSubmitting(false);
+    if (!res.ok || !res.order) {
+      setFormError(res.error || 'Gagal membuat pesanan.');
+      showToast(res.error || 'Gagal membuat pesanan.', 'error');
+      return;
+    }
+
+    if (res.order.totalAmount === 0) {
+      showToast('Pesanan Rp0 langsung dikonfirmasi tanpa payment gateway (BR-19).', 'success');
+      navigate(`/orders/${res.order.id}`);
+    } else {
+      navigate(`/payment/${res.order.id}`);
+    }
+  };
+
+  if (checkoutItems.length === 0) {
+    return (
+      <div className="max-w-[1200px] mx-auto px-4 py-16 text-center">
+        <h1 className="page-title">
+          Tidak ada item untuk di-checkout
+        </h1>
+        <p className="text-sm text-muted mt-2 mb-5">
+          Silakan pilih menu terlebih dahulu dari katalog kami.
+        </p>
+        <Link
+          to="/menu"
+          className="inline-flex px-6 py-2.5 rounded-md bg-primary text-white text-sm font-semibold"
+        >
+          Ke Katalog Menu
+        </Link>
+      </div>
+    );
+  }
+
+  const stepsMeta = [
+    { num: 1, label: 'Data Pemesan' },
+    { num: 2, label: 'Penerimaan' },
+    { num: 3, label: 'Jadwal' },
+    { num: 4, label: 'Pembayaran' },
+    { num: 5, label: 'Ringkasan' },
+  ] as const;
+
+  const getMethodIcon = (code: DeliveryMethodCode) => {
+    if (code === 'PICKUP') return Store;
+    if (code === 'INTERNAL') return Bike;
+    if (code === 'GOSEND') return Truck;
+    return Package;
+  };
+
+  return (
+    <div className="bg-canvas min-h-screen py-8 md:py-10">
+      <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 className="page-title">Checkout Pesanan</h1>
+            <p className="text-sm text-muted">
+              Jadwal Layanan: <strong className="text-ink">{formatDateID(targetDate)}</strong>
+            </p>
+          </div>
+          <Link to="/cart" className="text-xs font-semibold text-primary hover:underline">
+            Kembali ke Keranjang
+          </Link>
+        </div>
+
+        {/* Step Indicator */}
+        <div className="bg-white rounded-2xl border border-line p-3 flex items-center justify-between gap-2 overflow-x-auto">
+          {stepsMeta.map((s) => (
+            <button
+              key={s.num}
+              type="button"
+              onClick={() => validateStepAndNext(s.num)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                step === s.num
+                  ? 'bg-primary text-white'
+                  : step > s.num
+                  ? 'bg-[#E5F2EB] text-[#2F7A5A]'
+                  : 'text-muted hover:bg-canvas'
+              }`}
+            >
+              <span className="w-5 h-5 rounded-full bg-white/25 border border-current flex items-center justify-center text-[11px] tabular-nums">
+                {step > s.num ? '✓' : s.num}
+              </span>
+              <span>{s.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {formError && (
+          <div className="p-4 rounded-xl bg-[#FDECEC] border border-[#F2B8B5] flex items-center gap-2.5 text-sm text-[#B3261E] font-medium">
+            <AlertCircle className="w-5 h-5 shrink-0" />
+            <span>{formError}</span>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Form Steps */}
+          <div className="lg:col-span-8 space-y-5">
+            <details className="lg:hidden bg-white rounded-xl border border-line">
+              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-ink">
+                <span>Rincian biaya</span>
+                <span className="tabular-nums text-primary">{formatRupiah(grandTotal)}</span>
+              </summary>
+              <dl className="space-y-2 border-t border-line px-4 py-3 text-sm tabular-nums">
+                {[
+                  ['Subtotal', subtotal],
+                  ['Ongkos kirim', shippingFee],
+                  ['Diskon', -discountTotal],
+                  ['Potongan ongkir', -shippingDiscount],
+                ].map(([label, value]) =>
+                  value === 0 && String(label) !== 'Subtotal' ? null : (
+                    <div key={label} className="flex justify-between">
+                      <dt className="text-muted">{label}</dt>
+                      <dd>{Number(value) < 0 ? '-' : ''}{formatRupiah(Math.abs(Number(value)))}</dd>
+                    </div>
+                  )
+                )}
+              </dl>
+            </details>
+            {/* Step 1: Customer Information */}
+            {step === 1 && (
+              <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-ink">
+                    Langkah 1 — Informasi Pemesan
+                  </h2>
+                  {activeCustomer && (
+                    <div className="inline-flex p-1 rounded-full bg-canvas border border-line text-xs">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsGuestMode(false);
+                          setCustomerName(activeCustomer.name);
+                          setCustomerPhone(activeCustomer.phoneWa);
+                          setCustomerEmail(activeCustomer.email);
+                        }}
+                        className={`px-3 py-1 rounded-md font-semibold ${
+                          !isGuestMode ? 'bg-primary text-white' : 'text-muted'
+                        }`}
+                      >
+                        Akun ({activeCustomer.name.split(' ')[0]})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsGuestMode(true)}
+                        className={`px-3 py-1 rounded-md font-semibold ${
+                          isGuestMode ? 'bg-primary text-white' : 'text-muted'
+                        }`}
+                      >
+                        Guest Checkout
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold text-ink mb-1.5">
+                      Nama Lengkap Pemesan <span className="text-[#C0504D]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      placeholder="Contoh: Rina Marlina"
+                      className="w-full h-11 px-3.5 rounded-xl border border-line text-base focus:outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-ink mb-1.5">
+                      Nomor WhatsApp Aktif <span className="text-[#C0504D]">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="081234567890"
+                      className="w-full h-11 px-3.5 rounded-xl border border-line text-base focus:outline-none focus:border-primary"
+                    />
+                    <p className="text-[11px] text-muted mt-1">
+                      Digunakan untuk verifikasi pelacakan pesanan &amp; info kurir.
+                    </p>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-ink mb-1.5">
+                    Email (Opsional)
+                  </label>
+                  <input
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="email@contoh.com"
+                    className="w-full h-11 px-3.5 rounded-xl border border-line text-base focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => validateStepAndNext(2)}
+                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
+                  >
+                    Lanjut ke Metode Penerimaan
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Step 2: Delivery Method */}
+            {step === 2 && (
+              <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+                <h2 className="text-lg font-bold text-ink">
+                  Langkah 2 — Metode Penerimaan &amp; Alamat
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {deliveryMethods
+                    .sort((a, b) => a.sortOrder - b.sortOrder)
+                    .map((m) => {
+                      const Icon = getMethodIcon(m.code);
+                      const disabled = !m.isActive || !m.isVerified;
+                      const estFee =
+                        m.code === 'PICKUP'
+                          ? 0
+                          : m.code === 'INTERNAL'
+                          ? activeArea?.internalFee ?? 10000
+                          : m.code === 'GOSEND'
+                          ? activeArea?.gosendEstimateFee ?? 18000
+                          : activeArea?.shopeeEstimateFee ?? 17000;
+
+                      return (
+                        <button
+                          key={m.code}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => setSelectedMethod(m.code)}
+                          className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between gap-2 ${
+                            disabled
+                              ? 'opacity-60 bg-[#F8F0E8] border-line cursor-not-allowed'
+                              : selectedMethod === m.code
+                              ? 'border-primary bg-tint-soft'
+                              : 'border-line bg-white hover:border-primary'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-9 h-9 rounded-full bg-white border border-line flex items-center justify-center text-primary shrink-0">
+                                <Icon className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-bold text-ink">{m.name}</p>
+                                <p className="text-[11px] text-muted">{m.baseEstimateMinutes}</p>
+                              </div>
+                            </div>
+                            <span className="text-sm font-extrabold text-ink tabular-nums shrink-0">
+                              {disabled ? 'Nonaktif' : formatRupiah(estFee)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-muted leading-snug">{m.description}</p>
+                          {disabled && (
+                            <p className="text-[11px] font-semibold text-[#B3261E]">
+                              {m.customerNote}
+                            </p>
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+
+                {selectedMethod === 'PICKUP' ? (
+                  <div className="p-4 rounded-2xl bg-canvas border border-line space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                      <MapPin className="w-4 h-4 text-primary" />
+                      <span>Lokasi Pengambilan (Dapur Suapan Pertama)</span>
+                    </div>
+                    <p className="text-sm text-ink">{content.storeAddress}</p>
+                    <p className="text-xs text-muted">
+                      Jam operasional: {content.operationalHoursText}. Kode pickup akan muncul setelah pembayaran terverifikasi.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4 pt-2 border-t border-line">
+                    {activeCustomer && activeCustomer.addresses.length > 0 && !isGuestMode && (
+                      <div>
+                        <label className="block text-xs font-bold text-ink mb-1.5">
+                          Pilih Alamat Tersimpan
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {activeCustomer.addresses.map((addr) => (
+                            <button
+                              key={addr.id}
+                              type="button"
+                              onClick={() => handleSelectSavedAddress(addr.id)}
+                              className={`px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                                selectedAddressId === addr.id
+                                  ? 'border-primary bg-tint-soft text-ink'
+                                  : 'border-line text-muted'
+                              }`}
+                            >
+                              {addr.label} — {addr.kecamatan}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedAddressId('custom');
+                              setAddressLine('');
+                            }}
+                            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold ${
+                              selectedAddressId === 'custom'
+                                ? 'border-primary bg-tint-soft text-ink'
+                                : 'border-line text-muted'
+                            }`}
+                          >
+                            + Alamat Baru
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-ink mb-1.5">
+                          Kecamatan / Area Layanan <span className="text-[#C0504D]">*</span>
+                        </label>
+                        <select
+                          value={selectedZoneId}
+                          onChange={(e) => setSelectedZoneId(e.target.value)}
+                          className="w-full h-11 px-3 rounded-xl border border-line bg-white text-sm text-ink focus:outline-none focus:border-primary"
+                        >
+                          {serviceAreas
+                            .filter((a) => a.isActive)
+                            .map((a) => (
+                              <option key={a.id} value={a.id}>
+                                Kec. {a.kecamatan}, {a.city} ({a.zoneName})
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-ink mb-1.5">
+                          Nama Penerima <span className="text-[#C0504D]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={recipientName}
+                          onChange={(e) => setRecipientName(e.target.value)}
+                          placeholder="Nama penerima di lokasi"
+                          className="w-full h-11 px-3.5 rounded-xl border border-line text-sm focus:outline-none focus:border-primary"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-ink mb-1.5">
+                          Telepon Penerima <span className="text-[#C0504D]">*</span>
+                        </label>
+                        <input
+                          type="tel"
+                          value={recipientPhone}
+                          onChange={(e) => setRecipientPhone(e.target.value)}
+                          placeholder="081234567890"
+                          className="w-full h-11 px-3.5 rounded-xl border border-line text-sm focus:outline-none focus:border-primary"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-ink mb-1.5">
+                          Catatan untuk Kurir (Opsional)
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={200}
+                          value={courierNote}
+                          onChange={(e) => setCourierNote(e.target.value)}
+                          placeholder="Pagar putih, titip satpam..."
+                          className="w-full h-11 px-3.5 rounded-xl border border-line text-sm focus:outline-none focus:border-primary"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-ink mb-1.5">
+                        Alamat Lengkap (Jalan, No. Rumah, RT/RW, Patokan) <span className="text-[#C0504D]">*</span>
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={addressLine}
+                        onChange={(e) => setAddressLine(e.target.value)}
+                        placeholder="Jl. Mawar No. 12 RT 02/04, samping Masjid Al-Ikhlas..."
+                        className="w-full p-3 rounded-xl border border-line text-sm focus:outline-none focus:border-primary"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-2 flex justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="px-5 py-2.5 rounded-md border border-line text-sm font-semibold text-muted"
+                  >
+                    Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => validateStepAndNext(3)}
+                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
+                  >
+                    Lanjut ke Jadwal
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Step 3: Schedule */}
+            {step === 3 && (
+              <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+                <h2 className="text-lg font-bold text-ink">
+                  Langkah 3 — Jadwal {selectedMethod === 'PICKUP' ? 'Pengambilan' : 'Pengantaran'}
+                </h2>
+
+                <div className="p-3.5 rounded-xl bg-canvas border border-line flex items-center justify-between text-sm">
+                  <span className="text-muted">Tanggal Pesanan</span>
+                  <strong className="text-ink">{formatDateID(targetDate)}</strong>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-ink mb-2">
+                    Pilih Slot Waktu (Jam Operasional {settings.openHour} – {settings.closeHour} WIB)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {DELIVERY_TIME_SLOTS.map((slot) => {
+                      const isFull = slot.used >= slot.capacity;
+                      const remaining = slot.capacity - slot.used;
+                      return (
+                        <button
+                          key={slot.label}
+                          type="button"
+                          disabled={isFull}
+                          onClick={() => setSelectedSlot(slot.label)}
+                          className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${
+                            isFull
+                              ? 'bg-[#F2ECE9] border-line opacity-60 cursor-not-allowed'
+                              : selectedSlot === slot.label
+                              ? 'border-primary bg-tint-soft'
+                              : 'border-line bg-white hover:border-primary'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                            <Clock className="w-4 h-4 text-primary" />
+                            <span>{slot.label}</span>
+                          </div>
+                          <span
+                            className={`text-xs font-semibold tabular-nums ${
+                              isFull ? 'text-[#B3261E]' : 'text-[#4F6B45]'
+                            }`}
+                          >
+                            {isFull ? 'Slot Penuh' : `Sisa ${remaining} slot`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-ink mb-1.5">
+                    Catatan Umum Pesanan (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={customerNote}
+                    onChange={(e) => setCustomerNote(e.target.value)}
+                    placeholder="Contoh: Tolong sertakan sendok plastik 4 buah..."
+                    className="w-full h-11 px-3.5 rounded-xl border border-line text-sm focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div className="pt-2 flex justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="px-5 py-2.5 rounded-md border border-line text-sm font-semibold text-muted"
+                  >
+                    Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => validateStepAndNext(4)}
+                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
+                  >
+                    Lanjut ke Pembayaran
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Step 4: Payment Method */}
+            {step === 4 && (
+              <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">
+                    Langkah 4 — Metode Pembayaran (Simulasi Demo)
+                  </h2>
+                  <p className="text-xs text-muted mt-1">
+                    Pembayaran ini adalah simulasi UI frontend. Tidak memproses transaksi atau dana sungguhan.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {settings.enableQris && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('QRIS')}
+                      className={`w-full p-4 rounded-2xl border text-left flex items-center justify-between transition-colors ${
+                        paymentMethod === 'QRIS'
+                          ? 'border-primary bg-tint-soft'
+                          : 'border-line hover:border-primary'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center text-primary">
+                          <QrCode className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-ink">QRIS Dinamis</p>
+                          <p className="text-xs text-muted">
+                            Scan lewat GoPay, OVO, Dana, ShopeePay, atau Mobile Banking · Batas {settings.qrisExpiryMinutes} menit
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-primary">Simulasi</span>
+                    </button>
+                  )}
+
+                  {settings.enableVa && (
+                    <div
+                      className={`p-4 rounded-2xl border transition-colors ${
+                        paymentMethod === 'VA'
+                          ? 'border-primary bg-tint-soft'
+                          : 'border-line'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPaymentMethod('VA')}
+                        className="w-full text-left flex items-center justify-between"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center text-primary">
+                            <Building2 className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-ink">Virtual Account Bank</p>
+                            <p className="text-xs text-muted">
+                              Transfer nominal tertutup otomatis · Batas {settings.vaExpiryMinutes} menit
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-bold text-primary">Simulasi</span>
+                      </button>
+
+                      {paymentMethod === 'VA' && (
+                        <div className="mt-3 pt-3 border-t border-line flex flex-wrap gap-2">
+                          {settings.enabledVaBanks.map((bank) => (
+                            <button
+                              key={bank}
+                              type="button"
+                              onClick={() => setVaBank(bank)}
+                              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border ${
+                                vaBank === bank
+                                  ? 'bg-primary text-white border-primary'
+                                  : 'bg-white text-ink border-line'
+                              }`}
+                            >
+                              VA {bank}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {settings.enableShopeePay && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentMethod('SHOPEEPAY')}
+                      className={`w-full p-4 rounded-2xl border text-left flex items-center justify-between transition-colors ${
+                        paymentMethod === 'SHOPEEPAY'
+                          ? 'border-primary bg-tint-soft'
+                          : 'border-line hover:border-primary'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center text-primary">
+                          <Smartphone className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-ink">ShopeePay</p>
+                          <p className="text-xs text-muted">
+                            Pembayaran dompet digital melalui halaman simulasi pengalihan
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-primary">Simulasi</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="pt-2 flex justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    className="px-5 py-2.5 rounded-md border border-line text-sm font-semibold text-muted"
+                  >
+                    Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => validateStepAndNext(5)}
+                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
+                  >
+                    Tinjau Ringkasan Pesanan
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* Step 5: Final Review */}
+            {step === 5 && (
+              <section className="bg-white rounded-2xl border border-line p-6 space-y-5">
+                <h2 className="text-lg font-bold text-ink">
+                  Langkah 5 — Tinjau &amp; Buat Pesanan
+                </h2>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="p-4 rounded-xl bg-canvas border border-line space-y-1">
+                    <p className="text-xs font-bold text-primary">Pemesan &amp; Jadwal</p>
+                    <p className="font-bold text-ink">{customerName}</p>
+                    <p className="text-xs text-muted">WA: +{normalizeWhatsapp(customerPhone)}</p>
+                    <p className="text-xs text-ink pt-1">
+                      {formatDateID(targetDate)} · {selectedSlot}
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-canvas border border-line space-y-1">
+                    <p className="text-xs font-bold text-primary">Penerimaan &amp; Pembayaran</p>
+                    <p className="font-bold text-ink">
+                      {deliveryMethods.find((m) => m.code === selectedMethod)?.name}
+                    </p>
+                    <p className="text-xs text-muted line-clamp-2">
+                      {selectedMethod === 'PICKUP'
+                        ? content.storeAddress
+                        : `${addressLine} (${activeArea?.kecamatan})`}
+                    </p>
+                    <p className="text-xs font-semibold text-ink pt-1">
+                      Bayar via: {paymentMethod === 'VA' ? `VA ${vaBank}` : paymentMethod}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Items snapshot */}
+                <div className="divide-y divide-line border border-line rounded-xl overflow-hidden">
+                  {checkoutItems.map((ci) => {
+                    const prod = products.find((p) => p.id === ci.productId);
+                    if (!prod) return null;
+                    const avail = getProductAvailability(ci.productId, targetDate);
+                    return (
+                      <div key={ci.id} className="p-3.5 flex items-center justify-between gap-3 bg-white">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <FoodImage
+                            src={prod.image}
+                            alt={prod.name}
+                            className="w-14 h-12 rounded-lg object-cover shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-ink truncate">
+                              {ci.quantity}x {prod.name}
+                            </p>
+                            {ci.note && (
+                              <p className="text-xs text-muted truncate">"{ci.note}"</p>
+                            )}
+                          </div>
+                        </div>
+                        <span className="text-sm font-bold text-ink tabular-nums shrink-0">
+                          {formatRupiah(avail.effectivePrice * ci.quantity)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-tint-soft border border-line cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={agreedTerms}
+                    onChange={(e) => setAgreedTerms(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-primary"
+                  />
+                  <span className="text-xs text-ink leading-relaxed">
+                    Saya menyetujui kebijakan pemesanan &amp; pembatalan bertingkat Suapan Pertama (pesanan diproses setelah pembayaran terverifikasi; pembatalan setelah dimasak mengikuti persetujuan admin).
+                  </span>
+                </label>
+
+                <div className="pt-2 flex flex-col sm:flex-row justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setStep(4)}
+                    className="px-5 py-3 rounded-md border border-line text-sm font-semibold text-muted"
+                  >
+                    Ubah Pembayaran
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={handleSubmitOrder}
+                    className="cta-bar px-8 py-3 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    <span>
+                      {submitting
+                        ? 'Membuat Pesanan...'
+                        : `Buat Pesanan & Bayar · ${formatRupiah(grandTotal)}`}
+                    </span>
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* Right Sticky Order Summary */}
+          <aside className="lg:col-span-4 bg-white rounded-2xl border border-line p-5 space-y-4 lg:sticky lg:top-24">
+            <h3 className="text-base font-bold text-ink">Ringkasan Transaksi</h3>
+
+            <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+              {checkoutItems.map((ci) => {
+                const prod = products.find((p) => p.id === ci.productId);
+                if (!prod) return null;
+                const avail = getProductAvailability(ci.productId, targetDate);
+                return (
+                  <div key={ci.id} className="flex justify-between gap-2 text-xs">
+                    <span className="text-ink">
+                      {ci.quantity}x {prod.name}
+                    </span>
+                    <span className="font-semibold text-ink tabular-nums shrink-0">
+                      {formatRupiah(avail.effectivePrice * ci.quantity)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-3 border-t border-line">
+              <label className="block text-xs font-semibold text-muted mb-1">
+                Kode Voucher
+              </label>
+              <input
+                type="text"
+                value={voucherCode}
+                onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                placeholder="HEMAT10 / ONGKIR10"
+                className="w-full h-9 px-3 rounded-lg border border-line text-xs font-mono"
+              />
+              {voucherCode && voucherRes && (
+                <p
+                  className={`text-[11px] mt-1 font-medium ${
+                    voucherRes.valid ? 'text-[#4F6B45]' : 'text-[#C0504D]'
+                  }`}
+                >
+                  {voucherRes.valid
+                    ? `Voucher ${voucherRes.voucher?.code} diterapkan.`
+                    : voucherRes.reason}
+                </p>
+              )}
+            </div>
+
+            <div className="pt-3 border-t border-line space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted">Subtotal</span>
+                <span className="font-semibold tabular-nums">{formatRupiah(subtotal)}</span>
+              </div>
+              {discountTotal > 0 && (
+                <div className="flex justify-between text-[#4F6B45]">
+                  <span>Diskon Voucher</span>
+                  <span className="font-semibold tabular-nums">-{formatRupiah(discountTotal)}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span className="text-muted">Ongkos Kirim</span>
+                <span className="font-semibold tabular-nums">{formatRupiah(shippingFee)}</span>
+              </div>
+              {shippingDiscount > 0 && (
+                <div className="flex justify-between text-[#4F6B45]">
+                  <span>Potongan Ongkir</span>
+                  <span className="font-semibold tabular-nums">-{formatRupiah(shippingDiscount)}</span>
+                </div>
+              )}
+              <div className="pt-2.5 border-t border-line flex justify-between items-baseline">
+                <span className="font-bold text-ink">Total Bayar</span>
+                <span className="text-xl font-extrabold text-ink tabular-nums">
+                  {formatRupiah(grandTotal)}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center gap-2 text-[11px] text-muted">
+              <ShieldCheck className="w-4 h-4 text-[#4F6B45] shrink-0" />
+              <span>Stok dikunci saat pesanan dibuat. Pembayaran diverifikasi otomatis.</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}

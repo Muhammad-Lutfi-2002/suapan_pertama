@@ -1,0 +1,8 @@
+{
+  "name": "Suapan Pertama — Homemade Food & Catering",
+  "description": "Website pemesanan masakan rumahan dan katering harian dengan menu hari ini, pre-order, checkout terstruktur, simulasi pembayaran, pelacakan pesanan, dan admin dashboard operasional.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
