@@ -1,68 +1,153 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, Calendar } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { DAY3_DATE, TODAY_DATE, TOMORROW_DATE } from '../../data/mockData';
-import { formatShortDateID } from '../../utils/format';
+import { TODAY_DATE } from '../../data/mockData';
 import { ProductCard } from '../../components/customer/ProductCard';
+import { CatalogHero } from '../../components/customer/catalog/CatalogHero';
+import { CatalogToolbar } from '../../components/customer/catalog/CatalogToolbar';
+import {
+  SERVICE_DATE_OPTIONS,
+  labelFilterText,
+  normalizeLabelFilter,
+  type LabelFilter,
+  type SortOption,
+} from '../../components/customer/catalog/catalogConfig';
+import { Button, ButtonLink } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { gsap, prefersReducedMotion } from '../../utils/gsapSetup';
 
-const AVAILABLE_DATES = [
-  { date: TODAY_DATE, label: `Hari Ini (${formatShortDateID(TODAY_DATE)})` },
-  { date: TOMORROW_DATE, label: `Besok (${formatShortDateID(TOMORROW_DATE)})` },
-  { date: DAY3_DATE, label: formatShortDateID(DAY3_DATE) },
-];
+function ActiveFilterToken({
+  label,
+  onRemove,
+}: {
+  label: string;
+  onRemove: () => void;
+}) {
+  return (
+    <span className="inline-flex items-center gap-0.5 rounded-pill border border-line-strong bg-white py-1 pl-3 pr-1 text-xs font-semibold text-ink">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Hapus filter ${label}`}
+        className="flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-primary-soft hover:text-primary"
+      >
+        <X className="h-3 w-3" aria-hidden="true" />
+      </button>
+    </span>
+  );
+}
 
 export function MenuCatalogPage() {
-  const { categories, products, getProductAvailability } = useApp();
+  const { categories, products, getProductAvailability, settings } = useApp();
   const [searchParams, setSearchParams] = useSearchParams();
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const initialQuery = searchParams.get('q') || '';
-  const initialCategory = searchParams.get('kategori') || 'all';
-  const initialLabel = searchParams.get('label') || 'all';
-
-  const [query, setQuery] = useState(initialQuery);
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [selectedLabel, setSelectedLabel] = useState(initialLabel);
+  const [query, setQuery] = useState(() => searchParams.get('q') || '');
+  const [selectedCategory, setSelectedCategory] = useState(
+    () => searchParams.get('kategori') || 'all'
+  );
+  const [selectedLabel, setSelectedLabel] = useState<LabelFilter>(() =>
+    normalizeLabelFilter(searchParams.get('label'))
+  );
   const [onlyAvailable, setOnlyAvailable] = useState(false);
-  const [sortBy, setSortBy] = useState<'popular' | 'newest' | 'price_asc' | 'price_desc' | 'rating'>('popular');
+  const [sortBy, setSortBy] = useState<SortOption>('popular');
   const [serviceDate, setServiceDate] = useState(TODAY_DATE);
 
-  const activeCategories = categories.filter((c) => c.isActive).sort((a, b) => a.sortOrder - b.sortOrder);
+  const activeCategories = useMemo(
+    () =>
+      categories
+        .filter((c) => c.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder),
+    [categories]
+  );
+
+  const activeProducts = useMemo(
+    () => products.filter((p) => p.isActive && !p.isArchived),
+    [products]
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const product of activeProducts) {
+      counts[product.categoryId] = (counts[product.categoryId] ?? 0) + 1;
+    }
+    return counts;
+  }, [activeProducts]);
+
+  const dateSummaries = SERVICE_DATE_OPTIONS.map((option) => {
+    let availableMenus = 0;
+    let remainingPortions = 0;
+    for (const product of activeProducts) {
+      const available = getProductAvailability(product.id, option.date).available;
+      if (available > 0) {
+        availableMenus += 1;
+        remainingPortions += available;
+      }
+    }
+    return { ...option, availableMenus, remainingPortions };
+  });
+
+  const selectedDateSummary = dateSummaries.find((d) => d.date === serviceDate) ?? dateSummaries[0];
+  const selectedCategoryName =
+    selectedCategory === 'all'
+      ? null
+      : activeCategories.find((c) => c.slug === selectedCategory)?.name ?? null;
+
+  const setParam = (key: string, value: string | null) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (value) next.set(key, value);
+        else next.delete(key);
+        return next;
+      },
+      { replace: true }
+    );
+  };
 
   const handleCategoryChange = (slug: string) => {
     setSelectedCategory(slug);
-    const next = new URLSearchParams(searchParams);
-    if (slug === 'all') next.delete('kategori');
-    else next.set('kategori', slug);
-    setSearchParams(next, { replace: true });
+    setParam('kategori', slug === 'all' ? null : slug);
+  };
+
+  const handleLabelChange = (label: LabelFilter) => {
+    setSelectedLabel(label);
+    setParam('label', label === 'all' ? null : label);
+  };
+
+  const resetFilters = () => {
+    setQuery('');
+    setSelectedCategory('all');
+    setSelectedLabel('all');
+    setOnlyAvailable(false);
+    setSortBy('popular');
+    setSearchParams(new URLSearchParams(), { replace: true });
   };
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
 
-    const list = products
-      .filter((p) => p.isActive && !p.isArchived)
-      .filter((p) => {
-        if (q) {
-          const hit =
-            p.name.toLowerCase().includes(q) ||
-            p.shortDesc.toLowerCase().includes(q) ||
-            p.description.toLowerCase().includes(q);
-          if (!hit) return false;
-        }
-        if (selectedCategory !== 'all') {
-          const cat = categories.find((c) => c.id === p.categoryId);
-          if (!cat || cat.slug !== selectedCategory) return false;
-        }
-        const avail = getProductAvailability(p.id, serviceDate);
-        if (selectedLabel === 'baru' && !p.isNew) return false;
-        if (selectedLabel === 'bestseller' && !p.isBestSeller) return false;
-        if (selectedLabel === 'promo' && !avail.hasDiscount) return false;
-        if (onlyAvailable && avail.available <= 0) return false;
-        return true;
-      });
+    const list = activeProducts.filter((p) => {
+      if (q) {
+        const hit =
+          p.name.toLowerCase().includes(q) ||
+          p.shortDesc.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      if (selectedCategory !== 'all') {
+        const cat = categories.find((c) => c.id === p.categoryId);
+        if (!cat || cat.slug !== selectedCategory) return false;
+      }
+      const avail = getProductAvailability(p.id, serviceDate);
+      if (selectedLabel === 'baru' && !p.isNew) return false;
+      if (selectedLabel === 'bestseller' && !p.isBestSeller) return false;
+      if (selectedLabel === 'promo' && !avail.hasDiscount) return false;
+      if (onlyAvailable && avail.available <= 0) return false;
+      return true;
+    });
 
     return [...list].sort((a, b) => {
       const avA = getProductAvailability(a.id, serviceDate);
@@ -79,191 +164,214 @@ export function MenuCatalogPage() {
       if (sortBy === 'rating') return b.ratingAvg - a.ratingAvg;
       return 0;
     });
-  }, [products, categories, query, selectedCategory, selectedLabel, onlyAvailable, sortBy, serviceDate, getProductAvailability]);
+  }, [
+    activeProducts,
+    categories,
+    query,
+    selectedCategory,
+    selectedLabel,
+    onlyAvailable,
+    sortBy,
+    serviceDate,
+    getProductAvailability,
+  ]);
+
+  const trimmedQuery = query.trim();
+  const hasActiveFilters =
+    trimmedQuery !== '' ||
+    selectedCategory !== 'all' ||
+    selectedLabel !== 'all' ||
+    onlyAvailable;
 
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || prefersReducedMotion()) return;
 
     const ctx = gsap.context(() => {
-      gsap.from('.catalog-header-stagger', {
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      tl.from('.catalog-hero-copy > *', {
         y: 16,
         opacity: 0,
-        duration: 0.6,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      });
-
-      gsap.from('.catalog-card-item', {
-        y: 22,
-        opacity: 0,
         duration: 0.55,
-        stagger: 0.045,
-        ease: 'power3.out',
+        stagger: 0.07,
         clearProps: 'transform,opacity',
-      });
+      })
+        .from(
+          '.catalog-date-card',
+          { y: 22, opacity: 0, duration: 0.65, clearProps: 'transform,opacity' },
+          '-=0.45'
+        )
+        .from(
+          '.catalog-toolbar',
+          { y: 10, opacity: 0, duration: 0.45, clearProps: 'transform,opacity' },
+          '-=0.45'
+        )
+        .from(
+          '.catalog-card-item',
+          {
+            y: 18,
+            opacity: 0,
+            duration: 0.5,
+            stagger: 0.04,
+            clearProps: 'transform,opacity',
+          },
+          '-=0.3'
+        );
     }, rootRef);
 
     return () => ctx.revert();
   }, []);
 
   return (
-    <div ref={rootRef} className="bg-canvas min-h-screen py-8 md:py-10">
-      <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-6">
-        {/* Header */}
-        <div className="catalog-header-stagger flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div ref={rootRef} className="min-h-screen bg-canvas">
+      <CatalogHero
+        dates={dateSummaries}
+        selectedDate={serviceDate}
+        onDateChange={setServiceDate}
+        isStoreOpen={settings.isStoreOpen && !settings.isOrdersPaused}
+        openHour={settings.openHour}
+        closeHour={settings.closeHour}
+        preOrderMaxDays={settings.preOrderMaxDays}
+      />
+
+      <CatalogToolbar
+        query={query}
+        onQueryChange={setQuery}
+        categories={activeCategories}
+        categoryCounts={categoryCounts}
+        totalProductCount={activeProducts.length}
+        selectedCategory={selectedCategory}
+        onCategoryChange={handleCategoryChange}
+        selectedLabel={selectedLabel}
+        onLabelChange={handleLabelChange}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        onlyAvailable={onlyAvailable}
+        onOnlyAvailableChange={setOnlyAvailable}
+        onReset={resetFilters}
+        resultCount={filteredProducts.length}
+      />
+
+      <section
+        aria-labelledby="catalog-results-heading"
+        className="container-page pb-12 pt-7 md:pb-16 md:pt-10"
+      >
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="page-title">
-              Katalog Masakan Rumahan
-            </h1>
-            <p className="text-sm text-muted mt-1">
-              Pilih tanggal layanan untuk melihat ketersediaan kuota dapur dan harga harian.
+            <p className="flex items-center gap-2 text-kicker font-bold uppercase text-terracotta">
+              <span aria-hidden="true" className="h-px w-5 bg-terracotta" />
+              {selectedCategoryName ?? 'Semua Kategori'}
+            </p>
+            <h2
+              id="catalog-results-heading"
+              className="mt-2 font-editorial text-heading font-semibold text-ink"
+            >
+              Pilihan untuk {selectedDateSummary?.relativeLabelLower ?? 'hari ini'}
+            </h2>
+            <p role="status" aria-live="polite" className="mt-1.5 text-sm leading-relaxed text-muted">
+              {filteredProducts.length > 0 ? (
+                <>
+                  Menampilkan{' '}
+                  <span className="font-bold tabular-nums text-ink">{filteredProducts.length}</span>{' '}
+                  hidangan
+                </>
+              ) : (
+                'Tidak ada hidangan yang cocok'
+              )}
+              {selectedDateSummary && (
+                <>
+                  {' '}untuk{' '}
+                  <span className="font-semibold text-ink">{selectedDateSummary.fullLabel}</span>
+                </>
+              )}
+              {onlyAvailable ? ' · hanya yang tersedia' : ''}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-white border border-line rounded-xl px-3 py-2 self-start md:self-auto">
-            <Calendar className="w-4 h-4 text-primary shrink-0" />
-            <label htmlFor="catalog-date" className="text-xs font-semibold text-muted">
-              Tanggal:
-            </label>
-            <select
-              id="catalog-date"
-              value={serviceDate}
-              onChange={(e) => setServiceDate(e.target.value)}
-              className="text-sm font-bold text-ink bg-transparent focus:outline-none"
-            >
-              {AVAILABLE_DATES.map((d) => (
-                <option key={d.date} value={d.date}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* Sticky Category Tabs + Search & Filters */}
-        <div className="catalog-header-stagger bg-white rounded-2xl border border-line p-4 space-y-4">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Cari menu, lauk, atau bahan..."
-                className="w-full h-11 pl-10 pr-4 rounded-xl border border-line bg-canvas/50 text-sm text-ink focus:outline-none focus:border-primary"
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <select
-                value={selectedLabel}
-                onChange={(e) => setSelectedLabel(e.target.value)}
-                aria-label="Filter label"
-                className="h-11 px-3 rounded-xl border border-line bg-white text-sm font-medium text-ink focus:outline-none focus:border-primary"
-              >
-                <option value="all">Semua Label</option>
-                <option value="baru">Menu Baru</option>
-                <option value="bestseller">Best Seller</option>
-                <option value="promo">Sedang Promo</option>
-              </select>
-
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                aria-label="Urutkan menu"
-                className="h-11 px-3 rounded-xl border border-line bg-white text-sm font-medium text-ink focus:outline-none focus:border-primary"
-              >
-                <option value="popular">Urutkan: Terlaris</option>
-                <option value="newest">Urutkan: Terbaru</option>
-                <option value="price_asc">Harga: Terendah</option>
-                <option value="price_desc">Harga: Tertinggi</option>
-                <option value="rating">Rating Tertinggi</option>
-              </select>
-
-              <label className="inline-flex items-center gap-2 h-11 px-3.5 rounded-xl border border-line bg-canvas/50 text-sm font-medium text-ink cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={onlyAvailable}
-                  onChange={(e) => setOnlyAvailable(e.target.checked)}
-                  className="accent-primary w-4 h-4"
+          {(hasActiveFilters || sortBy !== 'popular') && (
+            <div className="flex flex-wrap items-center gap-2 md:justify-end">
+              {selectedLabel !== 'all' && (
+                <ActiveFilterToken
+                  label={labelFilterText(selectedLabel)}
+                  onRemove={() => handleLabelChange('all')}
                 />
-                <span>Tersedia saja</span>
-              </label>
-            </div>
-          </div>
-
-          {/* Interactive Category Filter Buttons */}
-          <div className="chip-rail flex items-center gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              onClick={() => handleCategoryChange('all')}
-              className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                selectedCategory === 'all'
-                  ? 'bg-primary text-white'
-                  : 'bg-canvas text-muted hover:text-ink border border-line'
-              }`}
-            >
-              Semua Kategori
-            </button>
-            {activeCategories.map((cat) => (
+              )}
+              {selectedCategoryName && (
+                <ActiveFilterToken
+                  label={selectedCategoryName}
+                  onRemove={() => handleCategoryChange('all')}
+                />
+              )}
+              {onlyAvailable && (
+                <ActiveFilterToken
+                  label="Tersedia saja"
+                  onRemove={() => setOnlyAvailable(false)}
+                />
+              )}
+              {trimmedQuery && (
+                <ActiveFilterToken
+                  label={`"${trimmedQuery}"`}
+                  onRemove={() => setQuery('')}
+                />
+              )}
               <button
-                key={cat.id}
                 type="button"
-                onClick={() => handleCategoryChange(cat.slug)}
-                className={`px-4 py-2 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  selectedCategory === cat.slug
-                    ? 'bg-primary text-white'
-                    : 'bg-canvas text-muted hover:text-ink border border-line'
-                }`}
+                onClick={resetFilters}
+                className="px-1 text-xs font-bold text-primary underline-offset-4 transition-colors hover:text-primary-hover hover:underline"
               >
-                {cat.name}
+                Reset semua
               </button>
-            ))}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* Result Count */}
-        <div className="flex items-center justify-between text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Menampilkan {filteredProducts.length} hidangan untuk {formatShortDateID(serviceDate)}</span>
-          </span>
-        </div>
-
-        {/* Grid */}
         {filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-line p-12 text-center">
-            <p className="text-base font-bold text-ink">
-              Menu yang Anda cari tidak ditemukan
-            </p>
-            <p className="text-sm text-muted mt-1 mb-5">
-              Coba hapus kata kunci atau pilih kategori lain.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                handleCategoryChange('all');
-                setSelectedLabel('all');
-                setOnlyAvailable(false);
-              }}
-              className="px-5 py-2.5 rounded-md bg-primary text-white text-sm font-semibold"
-            >
-              Reset Filter
-            </button>
+          <div className="mt-6 rounded-3xl border border-dashed border-line-strong bg-white/60">
+            <EmptyState
+              title="Belum ada hidangan yang cocok"
+              description={`Tidak ada menu yang sesuai filter ini untuk ${selectedDateSummary?.fullLabel ?? 'tanggal terpilih'}. Longgarkan filter atau pilih tanggal layanan lain.`}
+              action={
+                <Button onClick={resetFilters}>Reset Filter</Button>
+              }
+            />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <ul
+            role="list"
+            className="mt-6 grid list-none grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
+          >
             {filteredProducts.map((prod) => (
-              <div key={prod.id} className="catalog-card-item">
+              <li key={prod.id} className="catalog-card-item">
                 <ProductCard product={prod} serviceDate={serviceDate} />
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </div>
+
+        <div className="mt-12 flex flex-col gap-5 rounded-3xl bg-primary p-6 text-white md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="max-w-xl">
+            <p className="text-kicker font-bold uppercase text-rose-soft">
+              Acara &amp; rapat kantor
+            </p>
+            <h2 className="mt-2 font-editorial text-2xl font-semibold text-white md:text-3xl">
+              Butuh nasi box atau paket keluarga?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-white/80">
+              Ceritakan jumlah porsi dan tanggal acara Anda — tim dapur bantu menyusun menu yang
+              pas untuk tamu atau rekan kerja.
+            </p>
+          </div>
+          <ButtonLink
+            to="/contact"
+            variant="secondary"
+            size="lg"
+            className="self-start md:self-auto"
+          >
+            Konsultasi Katering
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </ButtonLink>
+        </div>
+      </section>
     </div>
   );
 }
