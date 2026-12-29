@@ -1,15 +1,16 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowRight, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { TODAY_DATE } from '../../data/mockData';
 import { ProductCard } from '../../components/customer/ProductCard';
 import { CatalogHero } from '../../components/customer/catalog/CatalogHero';
 import { CatalogToolbar } from '../../components/customer/catalog/CatalogToolbar';
 import {
   SERVICE_DATE_OPTIONS,
   labelFilterText,
-  normalizeLabelFilter,
+  parseCatalogFilters,
+  serializeCatalogFilters,
+  type CatalogFilters,
   type LabelFilter,
   type SortOption,
 } from '../../components/customer/catalog/catalogConfig';
@@ -44,23 +45,60 @@ export function MenuCatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const [query, setQuery] = useState(() => searchParams.get('q') || '');
-  const [selectedCategory, setSelectedCategory] = useState(
-    () => searchParams.get('kategori') || 'all'
-  );
-  const [selectedLabel, setSelectedLabel] = useState<LabelFilter>(() =>
-    normalizeLabelFilter(searchParams.get('label'))
-  );
-  const [onlyAvailable, setOnlyAvailable] = useState(false);
-  const [sortBy, setSortBy] = useState<SortOption>('popular');
-  const [serviceDate, setServiceDate] = useState(TODAY_DATE);
-
   const activeCategories = useMemo(
     () =>
       categories
         .filter((c) => c.isActive)
         .sort((a, b) => a.sortOrder - b.sortOrder),
     [categories]
+  );
+
+  const [filters, setFilters] = useState<CatalogFilters>(() =>
+    parseCatalogFilters(searchParams, (slug) =>
+      activeCategories.some((category) => category.slug === slug)
+    )
+  );
+  const filtersRef = useRef(filters);
+  const lastWrittenKeyRef = useRef(searchParams.toString());
+  const ownWriteKeysRef = useRef<Set<string>>(new Set([searchParams.toString()]));
+
+  useEffect(() => {
+    const urlKey = searchParams.toString();
+    if (urlKey === lastWrittenKeyRef.current) {
+      ownWriteKeysRef.current = new Set([urlKey]);
+      return;
+    }
+    if (ownWriteKeysRef.current.has(urlKey)) return;
+
+    const adopted = parseCatalogFilters(searchParams, (slug) =>
+      activeCategories.some((category) => category.slug === slug)
+    );
+    lastWrittenKeyRef.current = urlKey;
+    ownWriteKeysRef.current = new Set([urlKey]);
+    filtersRef.current = adopted;
+    setFilters(adopted);
+  }, [searchParams, activeCategories]);
+
+  const applyFilters = (patch: Partial<CatalogFilters>) => {
+    const next = { ...filtersRef.current, ...patch };
+    filtersRef.current = next;
+    setFilters(next);
+
+    const params = serializeCatalogFilters(next);
+    const key = params.toString();
+    lastWrittenKeyRef.current = key;
+    ownWriteKeysRef.current.add(key);
+    setSearchParams(params, { replace: true, preventScrollReset: true });
+  };
+
+  const { query, label: selectedLabel, onlyAvailable, sortBy, date: serviceDate } = filters;
+  const selectedCategory = useMemo(
+    () =>
+      filters.category !== 'all' &&
+      activeCategories.some((category) => category.slug === filters.category)
+        ? filters.category
+        : 'all',
+    [activeCategories, filters.category]
   );
 
   const activeProducts = useMemo(
@@ -95,35 +133,22 @@ export function MenuCatalogPage() {
       ? null
       : activeCategories.find((c) => c.slug === selectedCategory)?.name ?? null;
 
-  const setParam = (key: string, value: string | null) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        return next;
-      },
-      { replace: true }
-    );
-  };
-
-  const handleCategoryChange = (slug: string) => {
-    setSelectedCategory(slug);
-    setParam('kategori', slug === 'all' ? null : slug);
-  };
-
-  const handleLabelChange = (label: LabelFilter) => {
-    setSelectedLabel(label);
-    setParam('label', label === 'all' ? null : label);
-  };
+  const handleQueryChange = (value: string) => applyFilters({ query: value });
+  const handleCategoryChange = (slug: string) => applyFilters({ category: slug });
+  const handleLabelChange = (label: LabelFilter) => applyFilters({ label });
+  const handleSortChange = (sort: SortOption) => applyFilters({ sortBy: sort });
+  const handleOnlyAvailableChange = (value: boolean) =>
+    applyFilters({ onlyAvailable: value });
+  const handleDateChange = (date: string) => applyFilters({ date });
 
   const resetFilters = () => {
-    setQuery('');
-    setSelectedCategory('all');
-    setSelectedLabel('all');
-    setOnlyAvailable(false);
-    setSortBy('popular');
-    setSearchParams(new URLSearchParams(), { replace: true });
+    applyFilters({
+      query: '',
+      category: 'all',
+      label: 'all',
+      onlyAvailable: false,
+      sortBy: 'popular',
+    });
   };
 
   const filteredProducts = useMemo(() => {
@@ -227,7 +252,7 @@ export function MenuCatalogPage() {
       <CatalogHero
         dates={dateSummaries}
         selectedDate={serviceDate}
-        onDateChange={setServiceDate}
+        onDateChange={handleDateChange}
         isStoreOpen={settings.isStoreOpen && !settings.isOrdersPaused}
         openHour={settings.openHour}
         closeHour={settings.closeHour}
@@ -236,7 +261,7 @@ export function MenuCatalogPage() {
 
       <CatalogToolbar
         query={query}
-        onQueryChange={setQuery}
+        onQueryChange={handleQueryChange}
         categories={activeCategories}
         categoryCounts={categoryCounts}
         totalProductCount={activeProducts.length}
@@ -245,9 +270,9 @@ export function MenuCatalogPage() {
         selectedLabel={selectedLabel}
         onLabelChange={handleLabelChange}
         sortBy={sortBy}
-        onSortChange={setSortBy}
+        onSortChange={handleSortChange}
         onlyAvailable={onlyAvailable}
-        onOnlyAvailableChange={setOnlyAvailable}
+        onOnlyAvailableChange={handleOnlyAvailableChange}
         onReset={resetFilters}
         resultCount={filteredProducts.length}
       />
@@ -305,13 +330,13 @@ export function MenuCatalogPage() {
               {onlyAvailable && (
                 <ActiveFilterToken
                   label="Tersedia saja"
-                  onRemove={() => setOnlyAvailable(false)}
+                  onRemove={() => handleOnlyAvailableChange(false)}
                 />
               )}
               {trimmedQuery && (
                 <ActiveFilterToken
                   label={`"${trimmedQuery}"`}
-                  onRemove={() => setQuery('')}
+                  onRemove={() => handleQueryChange('')}
                 />
               )}
               <button

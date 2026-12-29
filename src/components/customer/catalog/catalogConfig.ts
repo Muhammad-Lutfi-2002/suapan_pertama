@@ -39,6 +39,26 @@ export function normalizeLabelFilter(value: string | null): LabelFilter {
   return value === 'baru' || value === 'bestseller' || value === 'promo' ? value : 'all';
 }
 
+const SORT_PARAMS: Record<SortOption, string | null> = {
+  popular: null,
+  newest: 'terbaru',
+  price_asc: 'harga-terendah',
+  price_desc: 'harga-tertinggi',
+  rating: 'rating',
+};
+
+export function sortOptionParam(value: SortOption): string | null {
+  return SORT_PARAMS[value];
+}
+
+export function normalizeSortOption(value: string | null): SortOption {
+  if (value === 'terbaru' || value === 'newest') return 'newest';
+  if (value === 'harga-terendah' || value === 'price_asc') return 'price_asc';
+  if (value === 'harga-tertinggi' || value === 'price_desc') return 'price_desc';
+  if (value === 'rating') return 'rating';
+  return 'popular';
+}
+
 const CATEGORY_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   UtensilsCrossed,
   Flame,
@@ -83,3 +103,51 @@ export const SERVICE_DATE_OPTIONS: ServiceDateOption[] = (
   relativeLabelLower: relativeLabel.toLowerCase(),
   fullLabel: formatServiceDate(date),
 }));
+
+export function normalizeServiceDate(value: string | null): string {
+  return SERVICE_DATE_OPTIONS.some((option) => option.date === value)
+    ? (value as string)
+    : TODAY_DATE;
+}
+
+export function serviceDateParam(date: string): string | null {
+  return date === TODAY_DATE ? null : date;
+}
+
+export interface CatalogFilters {
+  query: string;
+  category: string;
+  label: LabelFilter;
+  onlyAvailable: boolean;
+  sortBy: SortOption;
+  date: string;
+}
+
+export function parseCatalogFilters(
+  params: URLSearchParams,
+  isKnownCategory?: (slug: string) => boolean
+): CatalogFilters {
+  const category = params.get('kategori') || 'all';
+  return {
+    query: params.get('q') ?? '',
+    category:
+      category === 'all' || !isKnownCategory || isKnownCategory(category) ? category : 'all',
+    label: normalizeLabelFilter(params.get('label')),
+    onlyAvailable: params.get('tersedia') === '1',
+    sortBy: normalizeSortOption(params.get('urutkan')),
+    date: normalizeServiceDate(params.get('tanggal')),
+  };
+}
+
+export function serializeCatalogFilters(filters: CatalogFilters): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.query) params.set('q', filters.query);
+  if (filters.category !== 'all') params.set('kategori', filters.category);
+  if (filters.label !== 'all') params.set('label', filters.label);
+  if (filters.onlyAvailable) params.set('tersedia', '1');
+  const sortParam = sortOptionParam(filters.sortBy);
+  if (sortParam) params.set('urutkan', sortParam);
+  const dateParam = serviceDateParam(filters.date);
+  if (dateParam) params.set('tanggal', dateParam);
+  return params;
+}
