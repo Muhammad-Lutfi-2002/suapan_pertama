@@ -122,7 +122,7 @@ export function AdminProductsPage() {
                     <td className="py-3 px-4 text-right font-bold tabular-nums">
                       {formatRupiah(p.basePrice)}
                       {p.promoPrice && (
-                        <span className="block text-[11px] font-medium text-[#4F6B45]">
+                        <span className="block text-[11px] font-medium text-leaf-strong">
                           Promo: {formatRupiah(p.promoPrice)}
                         </span>
                       )}
@@ -136,8 +136,8 @@ export function AdminProductsPage() {
                         onClick={() => saveProduct({ ...p, isActive: !p.isActive })}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
                           p.isActive
-                            ? 'bg-[#E5F2EB] text-[#2F7A5A]'
-                            : 'bg-[#F2ECE9] text-muted'
+                            ? 'bg-leaf-soft text-leaf-strong'
+                            : 'bg-sunken text-muted'
                         }`}
                       >
                         {p.isActive ? 'Aktif' : 'Nonaktif'}
@@ -167,7 +167,7 @@ export function AdminProductsPage() {
                           type="button"
                           onClick={() => setArchiveTarget(p)}
                           title="Arsipkan"
-                          className="p-1.5 rounded-lg border border-line text-muted hover:text-[#C0504D]"
+                          className="p-1.5 rounded-lg border border-line text-muted hover:text-brick"
                         >
                           <Archive className="w-3.5 h-3.5" />
                         </button>

@@ -128,7 +128,7 @@ export function AdminCategoriesPage() {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-tint flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-primary-soft flex items-center justify-center shrink-0">
                           <Icon className="w-4 h-4 text-primary" />
                         </div>
                         <div>
@@ -147,8 +147,8 @@ export function AdminCategoriesPage() {
                         onClick={() => saveCategory({ ...c, isActive: !c.isActive })}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
                           c.isActive
-                            ? 'bg-[#E5F2EB] text-[#2F7A5A]'
-                            : 'bg-[#F2ECE9] text-muted'
+                            ? 'bg-leaf-soft text-leaf-strong'
+                            : 'bg-sunken text-muted'
                         }`}
                       >
                         {c.isActive ? 'Aktif' : 'Nonaktif'}
@@ -168,7 +168,7 @@ export function AdminCategoriesPage() {
                           type="button"
                           onClick={() => setDeleteTarget(c)}
                           title="Hapus"
-                          className="p-1.5 rounded-lg border border-line text-muted hover:text-[#C0504D]"
+                          className="p-1.5 rounded-lg border border-line text-muted hover:text-brick"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -250,7 +250,7 @@ export function AdminCategoriesPage() {
                       onClick={() => setIcon(opt.key)}
                       className={`p-2 rounded-xl border text-[11px] font-semibold flex flex-col items-center gap-1 transition-colors ${
                         active
-                          ? 'bg-tint border-primary text-primary'
+                          ? 'bg-primary-soft border-primary text-primary'
                           : 'border-line text-muted hover:bg-canvas'
                       }`}
                     >

@@ -36,7 +36,7 @@ export function AdminReviewsPage() {
         </div>
 
         <div className="flex items-center gap-3 bg-white border border-line rounded-2xl px-4 py-2.5 self-start sm:self-auto">
-          <Star className="w-5 h-5 fill-[#D4943A] text-[#D4943A]" />
+          <Star className="w-5 h-5 fill-saffron text-saffron" />
           <div className="text-xs">
             <span className="font-extrabold text-base text-ink tabular-nums">{avgRating}</span>
             <span className="text-muted ml-1.5">({reviews.length} ulasan)</span>
@@ -77,8 +77,8 @@ export function AdminReviewsPage() {
                   <span
                     className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                       rev.status === 'TAMPIL'
-                        ? 'bg-[#E5F2EB] text-[#2F7A5A]'
-                        : 'bg-[#F2ECE9] text-muted'
+                        ? 'bg-leaf-soft text-leaf-strong'
+                        : 'bg-sunken text-muted'
                     }`}
                   >
                     {rev.status === 'TAMPIL' ? 'Ditampilkan' : 'Disembunyikan'}
@@ -93,7 +93,7 @@ export function AdminReviewsPage() {
                   onClick={() => toggleReviewTestimonial(rev.id)}
                   className={`px-3 py-1.5 rounded-lg border text-xs font-bold inline-flex items-center gap-1.5 transition-colors ${
                     rev.isTestimonial
-                      ? 'bg-tint border-primary text-primary'
+                      ? 'bg-primary-soft border-primary text-primary'
                       : 'border-line text-muted hover:text-ink'
                   }`}
                 >
@@ -125,7 +125,7 @@ export function AdminReviewsPage() {
                 <Star
                   key={i}
                   className={`w-4 h-4 ${
-                    i < rev.rating ? 'fill-[#D4943A] text-[#D4943A]' : 'text-line'
+                    i < rev.rating ? 'fill-saffron text-saffron' : 'text-line'
                   }`}
                 />
               ))}

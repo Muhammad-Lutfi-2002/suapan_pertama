@@ -14,7 +14,7 @@ import { TrendingUp, ShoppingBag, Truck, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah } from '../../utils/format';
 
-const COLORS = ['#6E2432', '#4F6B45', '#D4943A', '#4A362C'];
+const COLORS = ['#6E2432', '#A84A2A', '#33704F', '#D89A2C'];
 
 export function AdminAnalyticsPage() {
   const { orders, payments, deliveries, marketplaceClicks } = useApp();
@@ -117,9 +117,9 @@ export function AdminAnalyticsPage() {
         <div className="bg-white rounded-2xl border border-line p-4">
           <div className="flex items-center justify-between text-xs text-muted font-semibold">
             <span>Total Transaksi Bersih</span>
-            <ShoppingBag className="w-4 h-4 text-[#2F7A5A]" />
+            <ShoppingBag className="w-4 h-4 text-leaf-strong" />
           </div>
-          <p className="text-xl font-extrabold text-[#2F7A5A] mt-1.5 tabular-nums">
+          <p className="text-xl font-extrabold text-leaf-strong mt-1.5 tabular-nums">
             {formatRupiah(netRevenue)}
           </p>
           <p className="text-[11px] text-muted mt-1 tabular-nums">
@@ -163,13 +163,13 @@ export function AdminAnalyticsPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={revenueSeries}>
-                <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#6B5A4E' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#6B5A4E' }} />
+                <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--color-muted)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
                 <Tooltip
                   formatter={(value) => [formatRupiah(Number(value ?? 0)), 'Pendapatan']}
-                  contentStyle={{ borderRadius: 12, borderColor: '#DDD0BD' }}
+                  contentStyle={{ borderRadius: 12, borderColor: 'var(--color-line)' }}
                 />
-                <Bar dataKey="total" fill="#6E2432" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="total" fill="var(--color-primary)" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

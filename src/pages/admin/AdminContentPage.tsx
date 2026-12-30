@@ -146,7 +146,7 @@ export function AdminContentPage() {
                   <button
                     type="button"
                     onClick={() => removeBanner(b.id)}
-                    className="p-1 text-[#C0504D]"
+                    className="p-1 text-brick"
                     title="Hapus banner"
                   >
                     <Trash2 className="w-4 h-4" />

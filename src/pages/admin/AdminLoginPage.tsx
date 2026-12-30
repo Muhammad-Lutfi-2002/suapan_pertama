@@ -18,7 +18,7 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F0E8] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 space-y-6">
         <div className="space-y-2">
           <span className="inline-flex rounded-2xl border border-line bg-canvas px-5 py-4">
@@ -46,7 +46,7 @@ export function AdminLoginPage() {
                 }}
                 className={`py-2.5 px-3 rounded-xl border text-xs font-bold ${
                   role === 'OWNER'
-                    ? 'bg-tint-soft border-primary text-primary'
+                    ? 'bg-primary-soft border-primary text-primary'
                     : 'border-line text-muted'
                 }`}
               >
@@ -60,7 +60,7 @@ export function AdminLoginPage() {
                 }}
                 className={`py-2.5 px-3 rounded-xl border text-xs font-bold ${
                   role === 'ADMIN'
-                    ? 'bg-tint-soft border-primary text-primary'
+                    ? 'bg-primary-soft border-primary text-primary'
                     : 'border-line text-muted'
                 }`}
               >

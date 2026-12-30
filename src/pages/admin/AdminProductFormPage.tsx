@@ -123,10 +123,10 @@ export function AdminProductFormPage() {
           {/* Image Preview & Upload */}
           <div className="md:col-span-5 space-y-3">
             <label className="block text-xs font-bold text-ink">Foto Utama Produk (4:3)</label>
-            <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-line bg-tint">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden border border-line bg-primary-soft">
               <FoodImage src={image} alt={name || 'Preview Menu'} className="w-full h-full object-cover" />
             </div>
-            <label className="w-full py-2.5 px-4 rounded-xl border border-dashed border-primary text-xs font-bold text-primary flex items-center justify-center gap-2 cursor-pointer hover:bg-tint-soft">
+            <label className="w-full py-2.5 px-4 rounded-xl border border-dashed border-primary text-xs font-bold text-primary flex items-center justify-center gap-2 cursor-pointer hover:bg-primary-soft">
               <Upload className="w-4 h-4" />
               <span>Unggah Foto Lokal (JPG/PNG/WebP)</span>
               <input type="file" accept="image/*" onChange={handleLocalUpload} className="hidden" />
@@ -140,7 +140,7 @@ export function AdminProductFormPage() {
                     type="button"
                     onClick={() => setImage(g.url)}
                     className={`p-1 rounded-lg border text-[10px] font-semibold truncate ${
-                      image === g.url ? 'border-primary bg-tint-soft' : 'border-line'
+                      image === g.url ? 'border-primary bg-primary-soft' : 'border-line'
                     }`}
                   >
                     {g.label}
@@ -154,7 +154,7 @@ export function AdminProductFormPage() {
           <div className="md:col-span-7 space-y-4">
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
-                Nama Makanan <span className="text-[#C0504D]">*</span>
+                Nama Makanan <span className="text-brick">*</span>
               </label>
               <input
                 type="text"
@@ -193,7 +193,7 @@ export function AdminProductFormPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-ink mb-1">
-                  Harga Normal (Rp) <span className="text-[#C0504D]">*</span>
+                  Harga Normal (Rp) <span className="text-brick">*</span>
                 </label>
                 <input
                   type="number"

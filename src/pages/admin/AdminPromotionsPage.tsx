@@ -109,7 +109,7 @@ export function AdminPromotionsPage() {
                 <tr key={v.id} className="hover:bg-canvas/60 text-xs">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-tint text-primary font-mono font-extrabold">
+                      <span className="px-2 py-0.5 rounded-md bg-primary-soft text-primary font-mono font-extrabold">
                         {v.code}
                       </span>
                     </div>
@@ -142,7 +142,7 @@ export function AdminPromotionsPage() {
                       type="button"
                       onClick={() => toggleVoucherActive(v.id)}
                       className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
-                        v.isActive ? 'bg-[#E5F2EB] text-[#2F7A5A]' : 'bg-[#F2ECE9] text-muted'
+                        v.isActive ? 'bg-leaf-soft text-leaf-strong' : 'bg-sunken text-muted'
                       }`}
                     >
                       {v.isActive ? 'Aktif' : 'Nonaktif'}

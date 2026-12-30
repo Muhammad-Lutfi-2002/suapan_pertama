@@ -67,7 +67,7 @@ export function AdminLayout() {
 
   if (!adminSession) {
     return (
-      <div className="min-h-screen bg-[#F8F0E8] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 text-center space-y-4">
           <div className="flex justify-center">
             <span className="inline-flex rounded-2xl border border-line bg-canvas px-5 py-4">
@@ -158,7 +158,7 @@ export function AdminLayout() {
           type="button"
           onClick={() => setSidebarCollapsed((v) => !v)}
           aria-label="Perkecil atau perluas sidebar"
-          className="hidden lg:flex p-1.5 rounded-lg text-muted hover:bg-tint hover:text-ink"
+          className="hidden lg:flex p-1.5 rounded-lg text-muted hover:bg-primary-soft hover:text-ink"
         >
           {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
@@ -191,7 +191,7 @@ export function AdminLayout() {
                     className={({ isActive }) =>
                       `flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                         isActive
-                          ? 'bg-tint text-primary'
+                          ? 'bg-primary-soft text-primary'
                           : 'text-ink hover:bg-canvas'
                       }`
                     }
@@ -227,7 +227,7 @@ export function AdminLayout() {
             logoutAdmin();
             navigate('/admin/login');
           }}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#C0504D] hover:bg-[#FDECEC]"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-brick hover:bg-brick-soft"
         >
           <LogOut className="w-4 h-4 shrink-0" />
           {!sidebarCollapsed && <span>Keluar</span>}
@@ -237,7 +237,7 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8F0E8] text-ink flex">
+    <div className="min-h-screen bg-canvas text-ink flex">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition duration-200 ${
@@ -264,7 +264,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Buka sidebar admin"
-              className="lg:hidden p-2 rounded-lg text-ink hover:bg-tint"
+              className="lg:hidden p-2 rounded-lg text-ink hover:bg-primary-soft"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -294,8 +294,8 @@ export function AdminLayout() {
               onClick={() => updateSettings({ isStoreOpen: !settings.isStoreOpen })}
               className={`px-3 py-1.5 rounded-md text-xs font-bold border transition-colors whitespace-nowrap ${
                 settings.isStoreOpen
-                  ? 'bg-[#E5F2EB] text-[#2F7A5A] border-[#B8DEC8]'
-                  : 'bg-[#FDECEC] text-[#B3261E] border-[#F2B8B5]'
+                  ? 'bg-leaf-soft text-leaf-strong border-leaf/30'
+                  : 'bg-brick-soft text-brick border-brick/30'
               }`}
             >
               {settings.isStoreOpen ? 'Toko Buka' : 'Toko Tutup'}

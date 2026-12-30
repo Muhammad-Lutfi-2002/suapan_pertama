@@ -79,7 +79,7 @@ export function AdminPaymentsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-line p-4">
           <p className="text-xs font-semibold text-muted">Total Pembayaran Lunas (Paid)</p>
-          <p className="text-2xl font-extrabold text-[#2F7A5A] mt-1 tabular-nums">
+          <p className="text-2xl font-extrabold text-leaf-strong mt-1 tabular-nums">
             {formatRupiah(paidTotal)}
           </p>
           <p className="text-[11px] text-muted mt-1">
@@ -99,7 +99,7 @@ export function AdminPaymentsPage() {
 
         <div className="bg-white rounded-2xl border border-line p-4">
           <p className="text-xs font-semibold text-muted">Antrean Pengecualian / Refund</p>
-          <p className="text-2xl font-extrabold text-[#B3261E] mt-1 tabular-nums">
+          <p className="text-2xl font-extrabold text-brick mt-1 tabular-nums">
             {exceptionCount} transaksi
           </p>
           <p className="text-[11px] text-muted mt-1">
@@ -253,7 +253,7 @@ export function AdminPaymentsPage() {
 
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
-                Catatan Admin / Bukti Rekonsiliasi <span className="text-[#C0504D]">*</span>
+                Catatan Admin / Bukti Rekonsiliasi <span className="text-brick">*</span>
               </label>
               <textarea
                 rows={3}
@@ -265,7 +265,7 @@ export function AdminPaymentsPage() {
                 placeholder="Contoh: Dana direfund via transfer BCA atas nama customer..."
                 className="w-full p-3 rounded-xl border border-line text-sm"
               />
-              {noteErr && <p className="text-xs text-[#C0504D] mt-1">{noteErr}</p>}
+              {noteErr && <p className="text-xs text-brick mt-1">{noteErr}</p>}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

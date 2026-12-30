@@ -57,7 +57,7 @@ export function AdminNewArrivalsPage() {
       {/* Auto Rule Settings */}
       <div className="bg-white rounded-2xl border border-line p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-tint flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-primary-soft flex items-center justify-center shrink-0">
             <Sparkles className="w-4 h-4 text-primary" />
           </div>
           <div>
@@ -137,7 +137,7 @@ export function AdminNewArrivalsPage() {
                         className={`px-3 py-1 rounded-md text-[11px] font-bold transition-colors ${
                           p.isNew
                             ? 'bg-primary text-white'
-                            : 'bg-[#F2ECE9] text-muted hover:bg-tint hover:text-ink'
+                            : 'bg-sunken text-muted hover:bg-primary-soft hover:text-ink'
                         }`}
                       >
                         {p.isNew ? 'Label NEW Aktif' : 'Nonaktif'}
