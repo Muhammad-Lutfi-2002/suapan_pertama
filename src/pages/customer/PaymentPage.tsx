@@ -85,7 +85,7 @@ export function PaymentPage() {
     <div className="bg-canvas min-h-screen py-8 md:py-12">
       <div className="max-w-2xl mx-auto px-4 space-y-5">
         {/* Clear DEMO Notice */}
-        <div className="rounded-xl bg-[#FBE3B0]/70 border border-[#D9A441] px-4 py-3 flex items-start gap-3 text-xs text-ink">
+        <div className="rounded-xl bg-saffron-soft/80 border border-saffron/40 px-4 py-3 flex items-start gap-3 text-xs text-ink">
           <ShieldAlert className="w-4 h-4 text-primary shrink-0 mt-0.5" />
           <div>
             <strong>Halaman Simulasi Pembayaran (DEMO)</strong> — QRIS, nomor Virtual Account, dan ShopeePay di bawah bersifat simulasi frontend. Gunakan tombol simulasi di bawah untuk menguji skenario Berhasil, Gagal, atau Kedaluwarsa.
@@ -95,10 +95,10 @@ export function PaymentPage() {
         <div className="bg-white rounded-2xl border border-line overflow-hidden">
           {/* Status Banner */}
           {isPaid && !isExpired ? (
-            <div className="p-6 bg-[#E5F2EB] border-b border-[#B8DEC8] flex items-center gap-3">
-              <CheckCircle2 className="w-8 h-8 text-[#2F7A5A] shrink-0" />
+            <div className="p-6 bg-leaf-soft border-b border-leaf/25 flex items-center gap-3">
+              <CheckCircle2 className="w-8 h-8 text-leaf shrink-0" />
               <div>
-                <h1 className="text-lg font-bold text-[#2F7A5A]">
+                <h1 className="text-lg font-bold text-leaf-strong">
                   Pembayaran Simulasi Berhasil
                 </h1>
                 <p className="text-xs text-ink">
@@ -107,7 +107,7 @@ export function PaymentPage() {
               </div>
             </div>
           ) : isExpired ? (
-            <div className="p-6 bg-[#F2ECE9] border-b border-[#D9CCC7] flex items-center gap-3">
+            <div className="p-6 bg-tint border-b border-line flex items-center gap-3">
               <XCircle className="w-8 h-8 text-muted shrink-0" />
               <div>
                 <h1 className="text-lg font-bold text-ink">
@@ -119,10 +119,10 @@ export function PaymentPage() {
               </div>
             </div>
           ) : isFailed ? (
-            <div className="p-6 bg-[#FDECEC] border-b border-[#F2B8B5] flex items-center gap-3">
-              <AlertTriangle className="w-8 h-8 text-[#B3261E] shrink-0" />
+            <div className="p-6 bg-brick-soft border-b border-brick/25 flex items-center gap-3">
+              <AlertTriangle className="w-8 h-8 text-brick shrink-0" />
               <div>
-                <h1 className="text-lg font-bold text-[#B3261E]">
+                <h1 className="text-lg font-bold text-brick">
                   Pembayaran Simulasi Gagal
                 </h1>
                 <p className="text-xs text-ink">
@@ -181,27 +181,27 @@ export function PaymentPage() {
                         className="mx-auto"
                         aria-label="QRIS Demo Placeholder"
                       >
-                        <rect width="120" height="120" fill="#FFFFFF" />
-                        <rect x="8" y="8" width="32" height="32" fill="none" stroke="#33221C" strokeWidth="6" />
-                        <rect x="18" y="18" width="12" height="12" fill="#33221C" />
-                        <rect x="80" y="8" width="32" height="32" fill="none" stroke="#33221C" strokeWidth="6" />
-                        <rect x="90" y="18" width="12" height="12" fill="#33221C" />
-                        <rect x="8" y="80" width="32" height="32" fill="none" stroke="#33221C" strokeWidth="6" />
-                        <rect x="18" y="90" width="12" height="12" fill="#33221C" />
-                        <rect x="48" y="12" width="8" height="8" fill="#33221C" />
-                        <rect x="64" y="12" width="8" height="8" fill="#33221C" />
-                        <rect x="48" y="28" width="16" height="8" fill="#33221C" />
-                        <rect x="12" y="50" width="12" height="8" fill="#33221C" />
-                        <rect x="32" y="50" width="16" height="8" fill="#33221C" />
-                        <rect x="56" y="48" width="12" height="12" fill="#6E2432" />
-                        <rect x="76" y="50" width="12" height="8" fill="#33221C" />
-                        <rect x="96" y="50" width="14" height="8" fill="#33221C" />
-                        <rect x="50" y="70" width="8" height="14" fill="#33221C" />
-                        <rect x="66" y="70" width="14" height="8" fill="#33221C" />
-                        <rect x="88" y="70" width="16" height="16" fill="#33221C" />
-                        <rect x="50" y="94" width="20" height="8" fill="#33221C" />
-                        <rect x="80" y="96" width="12" height="12" fill="#33221C" />
-                        <rect x="100" y="94" width="10" height="14" fill="#33221C" />
+                        <rect width="120" height="120" fill="var(--color-surface)" />
+                        <rect x="8" y="8" width="32" height="32" fill="none" stroke="var(--color-ink)" strokeWidth="6" />
+                        <rect x="18" y="18" width="12" height="12" fill="var(--color-ink)" />
+                        <rect x="80" y="8" width="32" height="32" fill="none" stroke="var(--color-ink)" strokeWidth="6" />
+                        <rect x="90" y="18" width="12" height="12" fill="var(--color-ink)" />
+                        <rect x="8" y="80" width="32" height="32" fill="none" stroke="var(--color-ink)" strokeWidth="6" />
+                        <rect x="18" y="90" width="12" height="12" fill="var(--color-ink)" />
+                        <rect x="48" y="12" width="8" height="8" fill="var(--color-ink)" />
+                        <rect x="64" y="12" width="8" height="8" fill="var(--color-ink)" />
+                        <rect x="48" y="28" width="16" height="8" fill="var(--color-ink)" />
+                        <rect x="12" y="50" width="12" height="8" fill="var(--color-ink)" />
+                        <rect x="32" y="50" width="16" height="8" fill="var(--color-ink)" />
+                        <rect x="56" y="48" width="12" height="12" fill="var(--color-primary)" />
+                        <rect x="76" y="50" width="12" height="8" fill="var(--color-ink)" />
+                        <rect x="96" y="50" width="14" height="8" fill="var(--color-ink)" />
+                        <rect x="50" y="70" width="8" height="14" fill="var(--color-ink)" />
+                        <rect x="66" y="70" width="14" height="8" fill="var(--color-ink)" />
+                        <rect x="88" y="70" width="16" height="16" fill="var(--color-ink)" />
+                        <rect x="50" y="94" width="20" height="8" fill="var(--color-ink)" />
+                        <rect x="80" y="96" width="12" height="12" fill="var(--color-ink)" />
+                        <rect x="100" y="94" width="10" height="14" fill="var(--color-ink)" />
                       </svg>
                       <span className="mt-2 inline-block px-3 py-0.5 rounded-md bg-tint text-primary text-[11px] font-extrabold">
                         QRIS DEMO — BUKAN QR ASLI
@@ -296,21 +296,21 @@ export function PaymentPage() {
                     <button
                       type="button"
                       onClick={() => simulatePaymentResult(targetOrder.id, 'BERHASIL')}
-                      className="py-2.5 px-4 rounded-md bg-[#4F6B45] hover:bg-[#3F7056] text-white text-xs font-bold transition-colors"
+                      className="py-2.5 px-4 rounded-md bg-leaf hover:bg-leaf-strong text-white text-xs font-bold transition-colors"
                     >
                       Simulasi Bayar Berhasil
                     </button>
                     <button
                       type="button"
                       onClick={() => simulatePaymentResult(targetOrder.id, 'GAGAL')}
-                      className="py-2.5 px-4 rounded-md border border-[#C0504D] text-[#C0504D] hover:bg-[#FDECEC] text-xs font-bold transition-colors"
+                      className="py-2.5 px-4 rounded-md border border-brick/40 text-brick hover:bg-brick-soft text-xs font-bold transition-colors"
                     >
                       Simulasi Gagal
                     </button>
                     <button
                       type="button"
                       onClick={() => simulatePaymentResult(targetOrder.id, 'KEDALUWARSA')}
-                      className="py-2.5 px-4 rounded-md border border-line text-muted hover:bg-[#F2ECE9] text-xs font-bold transition-colors"
+                      className="py-2.5 px-4 rounded-md border border-line text-muted hover:bg-tint text-xs font-bold transition-colors"
                     >
                       Simulasi Kedaluwarsa
                     </button>

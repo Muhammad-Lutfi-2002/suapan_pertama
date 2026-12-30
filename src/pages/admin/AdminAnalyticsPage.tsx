@@ -14,7 +14,13 @@ import { TrendingUp, ShoppingBag, Truck, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah } from '../../utils/format';
 
-const COLORS = ['#6E2432', '#A84A2A', '#33704F', '#D89A2C'];
+// Warna grafik mengikuti token tema: burgundy, terakota, hijau daun, saffron.
+const COLORS = [
+  'var(--color-primary)',
+  'var(--color-terracotta)',
+  'var(--color-leaf)',
+  'var(--color-saffron)',
+];
 
 export function AdminAnalyticsPage() {
   const { orders, payments, deliveries, marketplaceClicks } = useApp();

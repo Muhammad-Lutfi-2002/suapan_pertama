@@ -71,7 +71,7 @@ export function CustomerLayout() {
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       {/* Store Closed / Paused Notice */}
       {(!settings.isStoreOpen || settings.isOrdersPaused) && (
-        <div className="bg-[#FBE3B0] text-ink text-xs md:text-sm py-2 px-4 text-center font-medium border-b border-line">
+        <div className="bg-saffron-soft text-ink text-xs md:text-sm py-2 px-4 text-center font-medium border-b border-saffron/30">
           {settings.pauseMessage || 'Dapur sedang tutup sementara. Anda tetap dapat melihat menu untuk jadwal berikutnya.'}
         </div>
       )}
@@ -227,7 +227,7 @@ export function CustomerLayout() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#EDE3D2] border-t border-line pt-12 pb-24 lg:pb-12">
+      <footer className="bg-sunken border-t border-line pt-12 pb-24 lg:pb-12">
         <div className="max-w-[1200px] mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
             <Link
@@ -403,7 +403,7 @@ export function CustomerLayout() {
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {cart.length === 0 ? (
                 <div className="text-center py-12">
-                  <ShoppingBag className="w-12 h-12 mx-auto text-[#B9787A] mb-3" />
+                  <ShoppingBag className="w-12 h-12 mx-auto text-rose mb-3" />
                   <p className="text-base font-semibold text-ink">Keranjang Anda masih kosong</p>
                   <p className="text-sm text-muted mt-1 mb-5">
                     Pilih masakan rumahan hangat favorit keluarga untuk hari ini.
@@ -447,7 +447,7 @@ export function CustomerLayout() {
                             type="button"
                             onClick={() => removeFromCart(item.id)}
                             aria-label={`Hapus ${prod.name}`}
-                            className="text-muted hover:text-[#C0504D] p-1"
+                            className="text-muted hover:text-brick p-1"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

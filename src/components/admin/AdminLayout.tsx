@@ -25,9 +25,12 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldAlert,
+  ArrowRight,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { BrandLogo, BrandLockup } from '../common/BrandLogo';
+import { BrandLogo } from '../common/BrandLogo';
+import { Button } from '../ui/Button';
 
 const BREADCRUMB_MAP: Record<string, string> = {
   dashboard: 'Dashboard Overview',
@@ -67,24 +70,45 @@ export function AdminLayout() {
 
   if (!adminSession) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 text-center space-y-4">
+      <div className="min-h-dvh bg-canvas flex items-center justify-center px-5 py-12">
+        <div className="w-full max-w-md text-center animate-fade-up">
           <div className="flex justify-center">
-            <span className="inline-flex rounded-2xl border border-line bg-canvas px-5 py-4">
-              <BrandLockup className="h-28 w-auto" />
-            </span>
+            <BrandLogo />
           </div>
-          <h1 className="text-xl font-bold text-ink">Sesi Admin Diperlukan</h1>
-          <p className="text-sm text-muted">
-            Silakan masuk terlebih dahulu untuk mengakses Admin Dashboard Suapan Pertama.
+          <span className="mx-auto mt-10 grid h-14 w-14 place-items-center rounded-2xl bg-primary-soft text-primary">
+            <ShieldAlert className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <p className="mt-5 text-kicker font-bold uppercase text-terracotta">
+            Portal Admin
           </p>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/login')}
-            className="w-full py-2.5 rounded-full bg-primary text-white text-sm font-bold"
-          >
-            Ke Halaman Login Admin
-          </button>
+          <h1 className="mt-2 font-editorial text-[2rem] font-medium leading-tight text-ink">
+            Sesi admin diperlukan
+          </h1>
+          <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-muted">
+            Halaman ini hanya terbuka setelah Anda masuk dengan akun staf Suapan
+            Pertama. Sesi mungkin belum dimulai atau sudah berakhir.
+          </p>
+          <div className="mt-7 flex flex-col gap-2.5">
+            <Button
+              type="button"
+              size="lg"
+              fullWidth
+              onClick={() =>
+                navigate('/admin/login', {
+                  state: { from: `${location.pathname}${location.search}` },
+                })
+              }
+            >
+              Masuk ke Portal Admin
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Link
+              to="/"
+              className="inline-flex h-11 items-center justify-center rounded-pill text-sm font-semibold text-muted transition-colors hover:text-primary"
+            >
+              Kembali ke customer website
+            </Link>
+          </div>
         </div>
       </div>
     );

@@ -87,7 +87,7 @@ export function ContactPage() {
               href={`https://wa.me/${content.contactWhatsapp}`}
               target="_blank"
               rel="noreferrer"
-              className="w-full py-2.5 rounded-full bg-[#4F6B45] hover:bg-[#3F7056] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-2.5 rounded-full bg-leaf hover:bg-leaf-strong text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Chat WhatsApp Langsung</span>

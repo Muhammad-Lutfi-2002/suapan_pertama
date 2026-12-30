@@ -140,7 +140,7 @@ export function CartPage() {
                       return (
                         <div
                           key={ci.id}
-                          className={`p-5 ${issue ? 'bg-[#FBE3B0]/30' : 'bg-white'}`}
+                          className={`p-5 ${issue ? 'bg-saffron-soft/60' : 'bg-white'}`}
                         >
                           <div className="flex gap-4">
                             <FoodImage
@@ -160,7 +160,7 @@ export function CartPage() {
                                   type="button"
                                   onClick={() => removeFromCart(ci.id)}
                                   aria-label={`Hapus ${prod.name}`}
-                                  className="text-muted hover:text-[#C0504D] p-1"
+                                  className="text-muted hover:text-brick p-1"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -172,7 +172,7 @@ export function CartPage() {
                               </div>
 
                               {issue && (
-                                <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#B3261E]">
+                                <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brick">
                                   <AlertTriangle className="w-3.5 h-3.5" />
                                   <span>
                                     {avail.available === 0
@@ -296,16 +296,16 @@ export function CartPage() {
                               setVoucherError('');
                             }
                           }}
-                          className="px-4 h-10 rounded-xl bg-tint hover:bg-[#D9B8AE] text-ink text-xs font-bold transition-colors"
+                          className="px-4 h-10 rounded-xl bg-tint hover:bg-rose-soft text-ink text-xs font-bold transition-colors"
                         >
                           Terapkan
                         </button>
                       </div>
                       {voucherError && (
-                        <p className="text-xs text-[#C0504D] mt-1">{voucherError}</p>
+                        <p className="text-xs text-brick mt-1">{voucherError}</p>
                       )}
                       {appliedVoucher && voucherRes?.valid && (
-                        <div className="mt-2 flex items-center justify-between text-xs text-[#4F6B45] font-semibold bg-[#E5F2EB] px-3 py-1.5 rounded-lg">
+                        <div className="mt-2 flex items-center justify-between text-xs text-leaf-strong font-semibold bg-leaf-soft px-3 py-1.5 rounded-lg">
                           <span>Voucher {appliedVoucher} aktif</span>
                           <button
                             type="button"
@@ -353,7 +353,7 @@ export function CartPage() {
                                 </div>
                                 <span
                                   className={`text-[11px] font-semibold shrink-0 ${
-                                    check.valid ? 'text-[#4F6B45]' : 'text-muted'
+                                    check.valid ? 'text-leaf-strong' : 'text-muted'
                                   }`}
                                 >
                                   {check.valid ? 'Pakai' : `Min. ${formatRupiah(v.minSpend)}`}
@@ -373,7 +373,7 @@ export function CartPage() {
                         </span>
                       </div>
                       {discountAmount > 0 && (
-                        <div className="flex justify-between text-[#4F6B45]">
+                        <div className="flex justify-between text-leaf-strong">
                           <span>Diskon Voucher</span>
                           <span className="font-semibold tabular-nums">
                             -{formatRupiah(discountAmount)}
@@ -381,7 +381,7 @@ export function CartPage() {
                         </div>
                       )}
                       {shippingDiscount > 0 && (
-                        <div className="flex justify-between text-[#4F6B45]">
+                        <div className="flex justify-between text-leaf-strong">
                           <span>Estimasi Potongan Ongkir</span>
                           <span className="font-semibold tabular-nums">
                             -{formatRupiah(shippingDiscount)}

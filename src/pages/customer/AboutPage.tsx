@@ -148,7 +148,7 @@ export function AboutPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {content.aboutHighlights.map((item, idx) => (
               <div key={idx} className="flex items-center gap-2.5 text-sm text-ink">
-                <CheckCircle2 className="w-4 h-4 text-[#4F6B45] shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-leaf shrink-0" />
                 <span>{item}</span>
               </div>
             ))}
