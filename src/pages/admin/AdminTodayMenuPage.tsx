@@ -121,7 +121,7 @@ export function AdminTodayMenuPage() {
               className={`px-3.5 py-2 rounded-md text-xs font-bold transition-colors ${
                 selectedDate === d.value
                   ? 'bg-primary text-white'
-                  : 'bg-canvas text-ink border border-line hover:bg-tint'
+                  : 'bg-canvas text-ink border border-line hover:bg-primary-soft'
               }`}
             >
               {d.label} ({d.value.slice(5)})
@@ -150,7 +150,7 @@ export function AdminTodayMenuPage() {
             type="button"
             onClick={() => copyDailyMenus(copySourceDate, selectedDate)}
             disabled={copySourceDate === selectedDate}
-            className="px-3.5 py-2 rounded-xl border border-line bg-canvas hover:bg-tint disabled:opacity-50 text-xs font-bold text-ink inline-flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl border border-line bg-canvas hover:bg-primary-soft disabled:opacity-50 text-xs font-bold text-ink inline-flex items-center gap-1.5"
           >
             <Copy className="w-3.5 h-3.5 text-primary" />
             <span>Salin ke {selectedDate.slice(5)}</span>
@@ -233,7 +233,7 @@ export function AdminTodayMenuPage() {
                       <td className="py-3 px-4 text-right font-bold tabular-nums">
                         <span className="text-primary">{formatRupiah(activePrice)}</span>
                         {dm.dailyPrice && (
-                          <span className="block text-[10px] text-[#2F7A5A] font-semibold">
+                          <span className="block text-[10px] text-leaf-strong font-semibold">
                             Harga Harian
                           </span>
                         )}
@@ -253,10 +253,10 @@ export function AdminTodayMenuPage() {
                             Terjual {sold}{reserved > 0 ? ` (+${reserved} hold)` : ''}
                           </span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-[#F2ECE9] overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-sunken overflow-hidden">
                           <div
                             className={`h-full rounded-full ${
-                              remaining === 0 ? 'bg-[#C0504D]' : 'bg-primary'
+                              remaining === 0 ? 'bg-brick' : 'bg-primary'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -272,9 +272,9 @@ export function AdminTodayMenuPage() {
                               className={`px-2 py-1 rounded-md text-[10px] font-bold transition-colors ${
                                 dm.status === st
                                   ? st === 'TERSEDIA'
-                                    ? 'bg-[#E5F2EB] text-[#2F7A5A]'
+                                    ? 'bg-leaf-soft text-leaf-strong'
                                     : st === 'HABIS'
-                                    ? 'bg-[#FDECEC] text-[#B3261E]'
+                                    ? 'bg-brick-soft text-brick'
                                     : 'bg-ink text-white'
                                   : 'text-muted hover:text-ink'
                               }`}

@@ -80,7 +80,7 @@ export function OrdersPage() {
               <span>Lacak Pesanan</span>
             </button>
           </form>
-          {lookupError && <p className="text-xs text-[#C0504D] mt-2 font-medium">{lookupError}</p>}
+          {lookupError && <p className="text-xs text-brick mt-2 font-medium">{lookupError}</p>}
         </section>
 
         {/* Logged-in customer orders */}
@@ -91,7 +91,7 @@ export function OrdersPage() {
 
           {!activeCustomer ? (
             <div className="bg-white rounded-2xl border border-line p-8 text-center">
-              <ClipboardList className="w-10 h-10 mx-auto text-[#B9787A] mb-3" />
+              <ClipboardList className="w-10 h-10 mx-auto text-rose mb-3" />
               <p className="text-sm font-semibold text-ink">
                 Masuk ke akun Anda untuk melihat seluruh riwayat pesanan otomatis.
               </p>

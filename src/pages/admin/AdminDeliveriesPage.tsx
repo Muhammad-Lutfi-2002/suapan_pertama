@@ -265,7 +265,7 @@ export function AdminDeliveriesPage() {
                               </p>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#B3261E] font-semibold">
+                            <span className="text-[11px] text-brick font-semibold">
                               Belum ditugaskan
                             </span>
                           )}
@@ -367,7 +367,7 @@ export function AdminDeliveriesPage() {
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                            a.isActive ? 'bg-[#E5F2EB] text-[#2F7A5A]' : 'bg-[#F2ECE9] text-muted'
+                            a.isActive ? 'bg-leaf-soft text-leaf-strong' : 'bg-sunken text-muted'
                           }`}
                         >
                           {a.isActive ? 'Aktif' : 'Nonaktif'}
@@ -431,7 +431,7 @@ export function AdminDeliveriesPage() {
                 </p>
                 <span
                   className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                    c.isActive ? 'bg-[#E5F2EB] text-[#2F7A5A]' : 'bg-[#F2ECE9] text-muted'
+                    c.isActive ? 'bg-leaf-soft text-leaf-strong' : 'bg-sunken text-muted'
                   }`}
                 >
                   {c.isActive ? 'Siap Bertugas' : 'Nonaktif'}
@@ -471,7 +471,7 @@ export function AdminDeliveriesPage() {
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0 ${
-                      m.isActive ? 'bg-[#E5F2EB] text-[#2F7A5A]' : 'bg-[#F2ECE9] text-muted'
+                      m.isActive ? 'bg-leaf-soft text-leaf-strong' : 'bg-sunken text-muted'
                     }`}
                   >
                     {m.isActive ? 'Aktif di Checkout' : 'Nonaktif'}
@@ -505,8 +505,8 @@ export function AdminDeliveriesPage() {
                       }
                       className={`w-full h-9 px-3 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1.5 ${
                         m.isVerified
-                          ? 'bg-[#E5F2EB] border-[#B8DEC8] text-[#2F7A5A]'
-                          : 'bg-[#FBE3B0] border-[#E6C37A] text-[#4A362C]'
+                          ? 'bg-leaf-soft border-leaf/30 text-leaf-strong'
+                          : 'bg-saffron-soft border-saffron/40 text-saffron-strong'
                       }`}
                     >
                       <ShieldCheck className="w-4 h-4" />

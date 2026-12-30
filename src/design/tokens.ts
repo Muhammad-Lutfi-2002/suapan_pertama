@@ -7,7 +7,7 @@ export const DESIGN_SYSTEM = {
   codename: 'Rantang & Kain Meja',
   headline: 'Rantang & Kain Meja',
   summary:
-    'Fondasi visual Suapan Pertama dibangun dari meja makan rumah: kain ivory yang hangat, rantang susun sebagai tanda pengenal, burgundy sebagai suara yang dipercaya, terakota sebagai energi dapur, dan dusty rose sebagai sentuhan manusiawi.',
+    'Fondasi visual Suapan Pertama dibangun dari meja makan rumah: kain ivory yang hangat, mangkuk dan sendok sebagai tanda pengenal, burgundy sebagai suara yang dipercaya, terakota sebagai energi dapur, dan dusty rose sebagai sentuhan manusiawi.',
 } as const;
 
 export interface Swatch {

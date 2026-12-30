@@ -128,7 +128,7 @@ export function OrderTrackingDetailPage() {
           </div>
 
           {order.status === 'MENUNGGU_PEMBAYARAN' && (
-            <div className="p-4 rounded-xl bg-[#FBE3B0]/50 border border-[#D9A441] flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-saffron-soft border border-saffron/40 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-ink">
                 <Clock className="w-4 h-4 text-primary" />
                 <span>Selesaikan pembayaran sebelum {formatDateTimeID(order.expiresAt)}</span>
@@ -243,7 +243,7 @@ export function OrderTrackingDetailPage() {
                 <button
                   type="button"
                   onClick={() => setCancelOpen(true)}
-                  className="w-full py-2 rounded-full border border-[#C0504D] text-[#C0504D] hover:bg-[#FDECEC] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  className="w-full py-2 rounded-full border border-brick/40 text-brick hover:bg-brick-soft text-xs font-bold inline-flex items-center justify-center gap-1.5"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   <span>Batalkan Pesanan</span>
@@ -257,7 +257,7 @@ export function OrderTrackingDetailPage() {
                 rel="noreferrer"
                 className="w-full py-2 rounded-full border border-line text-ink hover:border-primary text-xs font-bold inline-flex items-center justify-center gap-1.5"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#4F6B45]" />
+                <MessageCircle className="w-3.5 h-3.5 text-leaf" />
                 <span>Hubungi Admin via WhatsApp</span>
               </a>
             </div>
@@ -307,7 +307,7 @@ export function OrderTrackingDetailPage() {
                   <span className="font-semibold tabular-nums">{formatRupiah(order.subtotal)}</span>
                 </div>
                 {order.discountTotal > 0 && (
-                  <div className="flex justify-between text-[#4F6B45]">
+                  <div className="flex justify-between text-leaf-strong">
                     <span>Diskon ({order.voucherCode})</span>
                     <span className="font-semibold tabular-nums">-{formatRupiah(order.discountTotal)}</span>
                   </div>
@@ -317,7 +317,7 @@ export function OrderTrackingDetailPage() {
                   <span className="font-semibold tabular-nums">{formatRupiah(order.shippingFee)}</span>
                 </div>
                 {order.shippingDiscount > 0 && (
-                  <div className="flex justify-between text-[#4F6B45]">
+                  <div className="flex justify-between text-leaf-strong">
                     <span>Potongan Ongkir</span>
                     <span className="font-semibold tabular-nums">-{formatRupiah(order.shippingDiscount)}</span>
                   </div>
@@ -349,7 +349,7 @@ export function OrderTrackingDetailPage() {
                     >
                       <p className="text-sm font-bold text-ink">{item.productNameSnapshot}</p>
                       {alreadyReviewed ? (
-                        <div className="text-xs text-[#4F6B45] font-medium">
+                        <div className="text-xs text-leaf-strong font-medium">
                           Anda memberi {alreadyReviewed.rating} bintang: "{alreadyReviewed.comment}"
                         </div>
                       ) : (
@@ -367,7 +367,7 @@ export function OrderTrackingDetailPage() {
                                 <Star
                                   className={`w-5 h-5 ${
                                     star <= currentRating
-                                      ? 'fill-[#D9A441] text-[#D9A441]'
+                                      ? 'fill-saffron text-saffron'
                                       : 'text-line'
                                   }`}
                                 />
@@ -466,7 +466,7 @@ export function OrderTrackingDetailPage() {
               </div>
               <div>
                 <p className="text-muted">Status Bayar</p>
-                <p className="font-bold text-[#4F6B45]">{payment?.status || 'BERHASIL'}</p>
+                <p className="font-bold text-leaf-strong">{payment?.status || 'BERHASIL'}</p>
               </div>
             </div>
             <table className="w-full text-xs border-t border-b border-line">

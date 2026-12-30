@@ -329,7 +329,9 @@
   display: none;
 }
 
-@media (max-width: 640px) {
+/* Safari iPadOS/iPhone melakukan zoom otomatis saat field difokus jika
+   ukuran hurufnya di bawah 16px, jadi aturan ini mencakup tablet juga. */
+@media (max-width: 1023px), (pointer: coarse) {
   input,
   select,
   textarea {

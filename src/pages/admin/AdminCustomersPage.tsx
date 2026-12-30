@@ -94,8 +94,8 @@ export function AdminCustomersPage() {
                       <span
                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
                           c.status === 'AKTIF'
-                            ? 'bg-[#E5F2EB] text-[#2F7A5A]'
-                            : 'bg-[#FDECEC] text-[#B3261E]'
+                            ? 'bg-leaf-soft text-leaf-strong'
+                            : 'bg-brick-soft text-brick'
                         }`}
                       >
                         {c.status === 'AKTIF' ? 'Aktif' : 'Diblokir'}
@@ -116,8 +116,8 @@ export function AdminCustomersPage() {
                           onClick={() => toggleCustomerStatus(c.id)}
                           className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold inline-flex items-center gap-1 ${
                             c.status === 'AKTIF'
-                              ? 'border-[#F2B8B5] text-[#B3261E] hover:bg-[#FDECEC]'
-                              : 'border-[#B8DEC8] text-[#2F7A5A] hover:bg-[#E5F2EB]'
+                              ? 'border-brick/30 text-brick hover:bg-brick-soft'
+                              : 'border-leaf/30 text-leaf-strong hover:bg-leaf-soft'
                           }`}
                         >
                           {c.status === 'AKTIF' ? (

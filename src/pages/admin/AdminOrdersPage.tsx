@@ -199,7 +199,7 @@ export function AdminOrdersPage() {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="text-sm font-bold text-ink">{row.name}</h3>
-                    <span className="px-3 py-1 rounded-lg bg-tint text-primary text-sm font-extrabold tabular-nums shrink-0">
+                    <span className="px-3 py-1 rounded-lg bg-primary-soft text-primary text-sm font-extrabold tabular-nums shrink-0">
                       {row.totalQty} porsi
                     </span>
                   </div>
@@ -460,7 +460,7 @@ export function AdminOrdersPage() {
                       setReturnStock(selectedOrder.status === 'MENUNGGU_PEMBAYARAN' || selectedOrder.status === 'PEMBAYARAN_BERHASIL');
                       setCancelOrderTarget(selectedOrder);
                     }}
-                    className="px-3.5 py-2 rounded-md border border-[#F2B8B5] bg-[#FDECEC] text-[#B3261E] text-xs font-bold inline-flex items-center gap-1"
+                    className="px-3.5 py-2 rounded-md border border-brick/30 bg-brick-soft text-brick text-xs font-bold inline-flex items-center gap-1"
                   >
                     <Ban className="w-3.5 h-3.5" />
                     <span>Batalkan Pesanan</span>
@@ -503,7 +503,7 @@ export function AdminOrdersPage() {
                         </p>
                       )}
                       {del.courierNameSnapshot && (
-                        <p className="text-[#2F7A5A] font-semibold">
+                        <p className="text-leaf-strong font-semibold">
                           Kurir: {del.courierNameSnapshot} ({del.courierPhoneSnapshot}) — {del.plateSnapshot}
                         </p>
                       )}
@@ -544,7 +544,7 @@ export function AdminOrdersPage() {
                   <span>{formatRupiah(selectedOrder.subtotal)}</span>
                 </div>
                 {selectedOrder.discountTotal > 0 && (
-                  <div className="flex justify-between text-[#2F7A5A]">
+                  <div className="flex justify-between text-leaf-strong">
                     <span>Diskon ({selectedOrder.voucherCode})</span>
                     <span>-{formatRupiah(selectedOrder.discountTotal)}</span>
                   </div>
@@ -565,7 +565,7 @@ export function AdminOrdersPage() {
               <h3 className="text-xs font-bold text-ink">Riwayat Status</h3>
               <div className="space-y-2">
                 {selectedOrder.statusHistory.map((h) => (
-                  <div key={h.id} className="text-xs border-b border-[#F2ECE9] last:border-0 pb-2 last:pb-0">
+                  <div key={h.id} className="text-xs border-b border-line last:border-0 pb-2 last:pb-0">
                     <div className="flex justify-between gap-2">
                       <span className="font-bold text-ink">
                         {ORDER_STATUS_META[h.toStatus].label}

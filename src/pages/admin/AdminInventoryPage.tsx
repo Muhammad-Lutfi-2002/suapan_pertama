@@ -143,7 +143,7 @@ export function AdminInventoryPage() {
                           {formatShortDateID(rec.serviceDate)}
                         </td>
                         <td className="py-3 px-4 text-right font-bold tabular-nums">{rec.quotaTotal}</td>
-                        <td className="py-3 px-4 text-right tabular-nums text-[#2F7A5A] font-semibold">
+                        <td className="py-3 px-4 text-right tabular-nums text-leaf-strong font-semibold">
                           {rec.soldQty}
                         </td>
                         <td className="py-3 px-4 text-right tabular-nums text-muted">
@@ -154,15 +154,15 @@ export function AdminInventoryPage() {
                         </td>
                         <td className="py-3 px-4">
                           {available === 0 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FDECEC] text-[#B3261E] text-[11px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brick-soft text-brick text-[11px] font-bold">
                               Habis
                             </span>
                           ) : isLow ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FBE3B0] text-[#4A362C] text-[11px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-saffron-soft text-saffron-strong text-[11px] font-bold">
                               <AlertTriangle className="w-3 h-3" /> Menipis
                             </span>
                           ) : (
-                            <span className="inline-block px-2 py-0.5 rounded-md bg-[#E5F2EB] text-[#2F7A5A] text-[11px] font-bold">
+                            <span className="inline-block px-2 py-0.5 rounded-md bg-leaf-soft text-leaf-strong text-[11px] font-bold">
                               Aman
                             </span>
                           )}
@@ -219,12 +219,12 @@ export function AdminInventoryPage() {
                         <span
                           className={`px-2 py-0.5 rounded-md font-bold text-[11px] ${
                             m.type === 'COMMIT'
-                              ? 'bg-[#E5F2EB] text-[#2F7A5A]'
+                              ? 'bg-leaf-soft text-leaf-strong'
                               : m.type === 'RESERVE'
-                              ? 'bg-[#FBE3B0] text-[#4A362C]'
+                              ? 'bg-saffron-soft text-saffron-strong'
                               : m.type === 'RELEASE' || m.type === 'RETURN'
-                              ? 'bg-[#EAF1F6] text-[#3A6585]'
-                              : 'bg-tint text-primary'
+                              ? 'bg-info-soft text-info'
+                              : 'bg-primary-soft text-primary'
                           }`}
                         >
                           {m.type}
@@ -290,7 +290,7 @@ export function AdminInventoryPage() {
 
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
-                Alasan Penyesuaian <span className="text-[#C0504D]">*</span>
+                Alasan Penyesuaian <span className="text-brick">*</span>
               </label>
               <textarea
                 rows={3}
@@ -302,7 +302,7 @@ export function AdminInventoryPage() {
                 placeholder="Contoh: Tambahan stok bahan baku pagi / bahan tidak layak olah..."
                 className="w-full p-3 rounded-xl border border-line text-sm"
               />
-              {err && <p className="text-xs text-[#C0504D] mt-1">{err}</p>}
+              {err && <p className="text-xs text-brick mt-1">{err}</p>}
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

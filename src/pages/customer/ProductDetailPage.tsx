@@ -127,7 +127,7 @@ export function ProductDetailPage() {
               <span className="font-semibold text-primary">{category?.name}</span>
               <span>·</span>
               <span className="inline-flex items-center gap-1">
-                <Star className="w-3.5 h-3.5 fill-[#D9A441] text-[#D9A441]" />
+                <Star className="w-3.5 h-3.5 fill-saffron text-saffron" />
                 <strong className="text-ink">{product.ratingAvg.toFixed(1)}</strong> ({product.ratingCount} ulasan)
               </span>
               {product.isNew && (
@@ -211,7 +211,7 @@ export function ProductDetailPage() {
                         <div className="text-[11px] text-muted mt-0.5">{formatShortDateID(d)}</div>
                         <div
                           className={`text-[11px] font-semibold mt-1 tabular-nums ${
-                            av.available > 0 ? 'text-[#4F6B45]' : 'text-[#C0504D]'
+                            av.available > 0 ? 'text-leaf-strong' : 'text-brick'
                           }`}
                         >
                           {av.available > 0 ? `Sisa ${av.available}` : 'Habis'}
@@ -243,7 +243,7 @@ export function ProductDetailPage() {
 
               {/* Quantity & CTA */}
               {isSoldOut ? (
-                <div className="p-3.5 rounded-xl bg-[#FDECEC] border border-[#F2B8B5] flex items-center gap-2.5 text-sm text-[#B3261E] font-medium">
+                <div className="p-3.5 rounded-xl bg-brick-soft border border-brick/25 flex items-center gap-2.5 text-sm text-brick font-medium">
                   <AlertCircle className="w-5 h-5 shrink-0" />
                   <span>
                     Kuota untuk {formatDateID(selectedDate)} telah habis. Silakan pilih tanggal lain di atas.
@@ -320,7 +320,7 @@ export function ProductDetailPage() {
                         <Star
                           key={i}
                           className={`w-3.5 h-3.5 ${
-                            i < rev.rating ? 'fill-[#D9A441] text-[#D9A441]' : 'text-line'
+                            i < rev.rating ? 'fill-saffron text-saffron' : 'text-line'
                           }`}
                         />
                       ))}

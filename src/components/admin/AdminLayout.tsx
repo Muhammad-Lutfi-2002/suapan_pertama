@@ -25,9 +25,12 @@ import {
   ChevronRight,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldAlert,
+  ArrowRight,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { BrandLogo } from '../common/BrandLogo';
+import { Button } from '../ui/Button';
 
 const BREADCRUMB_MAP: Record<string, string> = {
   dashboard: 'Dashboard Overview',
@@ -67,20 +70,45 @@ export function AdminLayout() {
 
   if (!adminSession) {
     return (
-      <div className="min-h-screen bg-[#F8F0E8] flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 text-center space-y-4">
-          <BrandLogo />
-          <h1 className="text-xl font-bold text-ink">Sesi Admin Diperlukan</h1>
-          <p className="text-sm text-muted">
-            Silakan masuk terlebih dahulu untuk mengakses Admin Dashboard Suapan Pertama.
+      <div className="min-h-dvh bg-canvas flex items-center justify-center px-5 py-12">
+        <div className="w-full max-w-md text-center animate-fade-up">
+          <div className="flex justify-center">
+            <BrandLogo />
+          </div>
+          <span className="mx-auto mt-10 grid h-14 w-14 place-items-center rounded-2xl bg-primary-soft text-primary">
+            <ShieldAlert className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <p className="mt-5 text-kicker font-bold uppercase text-terracotta">
+            Portal Admin
           </p>
-          <button
-            type="button"
-            onClick={() => navigate('/admin/login')}
-            className="w-full py-2.5 rounded-full bg-primary text-white text-sm font-bold"
-          >
-            Ke Halaman Login Admin
-          </button>
+          <h1 className="mt-2 font-editorial text-[2rem] font-medium leading-tight text-ink">
+            Sesi admin diperlukan
+          </h1>
+          <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-muted">
+            Halaman ini hanya terbuka setelah Anda masuk dengan akun staf Suapan
+            Pertama. Sesi mungkin belum dimulai atau sudah berakhir.
+          </p>
+          <div className="mt-7 flex flex-col gap-2.5">
+            <Button
+              type="button"
+              size="lg"
+              fullWidth
+              onClick={() =>
+                navigate('/admin/login', {
+                  state: { from: `${location.pathname}${location.search}` },
+                })
+              }
+            >
+              Masuk ke Portal Admin
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Link
+              to="/"
+              className="inline-flex h-11 items-center justify-center rounded-pill text-sm font-semibold text-muted transition-colors hover:text-primary"
+            >
+              Kembali ke customer website
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -154,7 +182,7 @@ export function AdminLayout() {
           type="button"
           onClick={() => setSidebarCollapsed((v) => !v)}
           aria-label="Perkecil atau perluas sidebar"
-          className="hidden lg:flex p-1.5 rounded-lg text-muted hover:bg-tint hover:text-ink"
+          className="hidden lg:flex p-1.5 rounded-lg text-muted hover:bg-primary-soft hover:text-ink"
         >
           {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
@@ -187,7 +215,7 @@ export function AdminLayout() {
                     className={({ isActive }) =>
                       `flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
                         isActive
-                          ? 'bg-tint text-primary'
+                          ? 'bg-primary-soft text-primary'
                           : 'text-ink hover:bg-canvas'
                       }`
                     }
@@ -223,7 +251,7 @@ export function AdminLayout() {
             logoutAdmin();
             navigate('/admin/login');
           }}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#C0504D] hover:bg-[#FDECEC]"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-brick hover:bg-brick-soft"
         >
           <LogOut className="w-4 h-4 shrink-0" />
           {!sidebarCollapsed && <span>Keluar</span>}
@@ -233,7 +261,7 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8F0E8] text-ink flex">
+    <div className="min-h-screen bg-canvas text-ink flex">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition duration-200 ${
@@ -260,7 +288,7 @@ export function AdminLayout() {
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Buka sidebar admin"
-              className="lg:hidden p-2 rounded-lg text-ink hover:bg-tint"
+              className="lg:hidden p-2 rounded-lg text-ink hover:bg-primary-soft"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -290,8 +318,8 @@ export function AdminLayout() {
               onClick={() => updateSettings({ isStoreOpen: !settings.isStoreOpen })}
               className={`px-3 py-1.5 rounded-md text-xs font-bold border transition-colors whitespace-nowrap ${
                 settings.isStoreOpen
-                  ? 'bg-[#E5F2EB] text-[#2F7A5A] border-[#B8DEC8]'
-                  : 'bg-[#FDECEC] text-[#B3261E] border-[#F2B8B5]'
+                  ? 'bg-leaf-soft text-leaf-strong border-leaf/30'
+                  : 'bg-brick-soft text-brick border-brick/30'
               }`}
             >
               {settings.isStoreOpen ? 'Toko Buka' : 'Toko Tutup'}

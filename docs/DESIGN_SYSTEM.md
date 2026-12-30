@@ -10,7 +10,7 @@
 
 Suapan Pertama means "the first bite". The interface behaves like a well-set home dining table: a warm ivory tablecloth, a trusted burgundy voice (kluwek-braised dishes, braided mats), terracotta energy (sambal, unglazed clay), and dusty rose as the human touch. Two fresh accents keep the palette cheerful without becoming sweet: **pandan green** for freshness and availability, **saffron** for ratings and gentle warnings.
 
-The signature element is the **rantang** — the stacked tiffin carrier. It appears once, confidently: as the burgundy brand seal (favicon, header, footer), as the empty-state illustration, and as the "tier" logic behind stacked surfaces. Supporting signatures:
+The signature element is the **logo** — a dark roasted-brown bowl with a spoon carrying the first terracotta bite. It appears once, confidently: as the brand lockup (favicon, header, footer, admin login), and as the compact mark next to the stacked `SUAPAN PERTAMA` wordmark. The **rantang** (stacked tiffin carrier) stays as the supporting motif for empty states and illustrations, and burgundy remains the primary color of the interface. Supporting signatures:
 
 - **Menu stamps** — slightly rotated labels (`Baru`, `Best Seller`, `Promo`, `Habis`) tucked into the photo corner, max one per card.
 - **Pill buttons, warm rectangles** — actions are pills; surfaces, inputs, and cards are soft rectangles. This contrast makes "what can be pressed" instantly readable.
@@ -254,7 +254,7 @@ Primitives live in `src/components/ui/` and are exported from `src/components/ui
 - **`ConfirmModal`** (`src/components/common/ConfirmModal.tsx`) — same public props; now renders through `Dialog` + `Field`/`Textarea` + `Button`. Gains focus trap, focus restore, scroll lock, labelled description.
 - **`ToastContainer`** (`src/components/common/ToastContainer.tsx`) — token colors, circular tone-soft icon, `role="status"`, `animate-toast-in`. Auto-dismiss unchanged (~3.8s).
 - **`PageLoader`** — `Skeleton` based with `role="status"`, `aria-busy`.
-- **`BrandLogo` / `BrandMark`** — burgundy seal, three-tier tiffin with terracotta handle and saffron knob; wordmark "Suapan" ink + "Pertama" burgundy. `compact` prop preserved. Same mark exported as `/favicon.svg`.
+- **`BrandLogo` / `BrandMark` / `BrandLockup`** — `BrandMark` renders the bowl-and-spoon logo mark (`/images/logo-mark.png`); `BrandLogo` pairs it with the stacked uppercase wordmark `SUAPAN` / `PERTAMA` in Plus Jakarta Sans Semibold with 0.2em tracking; `BrandLockup` renders the full logo artwork (`/images/logo-lockup.png`) for roomy brand blocks (footer tile, admin login, design-system card). `compact` prop preserved.
 - **`Rantang`** — refined illustration matching the seal; used in empty states (cart, orders, `EmptyState`).
 
 ---
@@ -346,7 +346,11 @@ src/
 │  └─ design-system/            # Specimen sections for the living guide
 ├─ pages/DesignSystemPage.tsx   # Route: /design-system
 └─ utils/format.ts              # Status maps → token classes
-public/favicon.svg              # Brand seal
+public/images/logo-mark.png     # Logo mark (bowl + spoon)
+public/images/logo-lockup.png   # Full logo lockup
+public/favicon.png              # Brand mark (64px)
+public/apple-touch-icon.png     # Brand mark on cream tile (180px)
+docs/brand/logo-suapan-pertama.png  # Original supplied logo artwork
 docs/DESIGN_SYSTEM.md           # This document
 ```
 

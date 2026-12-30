@@ -81,43 +81,43 @@ export function AdminDashboardPage() {
       label: 'Total Pendapatan (Terverifikasi)',
       value: formatRupiah(totalRevenue),
       icon: Wallet,
-      color: 'text-[#4F6B45]',
-      bg: 'bg-[#E5F2EB]',
+      color: 'text-leaf-strong',
+      bg: 'bg-leaf-soft',
     },
     {
       label: 'Pesanan Hari Ini',
       value: String(todayOrders.length),
       icon: ShoppingBag,
       color: 'text-primary',
-      bg: 'bg-tint',
+      bg: 'bg-primary-soft',
     },
     {
       label: 'Total Customer',
       value: String(customers.length),
       icon: Users,
-      color: 'text-[#5B86A6]',
-      bg: 'bg-[#EAF1F6]',
+      color: 'text-info',
+      bg: 'bg-info-soft',
     },
     {
       label: 'Pesanan Pending / Baru',
       value: String(pendingOrders.length),
       icon: Clock,
-      color: 'text-[#B87C14]',
-      bg: 'bg-[#FBE3B0]',
+      color: 'text-saffron-strong',
+      bg: 'bg-saffron-soft',
     },
     {
       label: 'Sedang Diproses / Kirim',
       value: String(processingOrders.length),
       icon: ChefHat,
       color: 'text-primary',
-      bg: 'bg-tint-soft',
+      bg: 'bg-primary-soft',
     },
     {
       label: 'Pesanan Selesai',
       value: String(completedOrders.length),
       icon: CheckCircle2,
-      color: 'text-[#2F7A5A]',
-      bg: 'bg-[#E5F2EB]',
+      color: 'text-leaf-strong',
+      bg: 'bg-leaf-soft',
     },
   ];
 
@@ -169,10 +169,10 @@ export function AdminDashboardPage() {
           {unassignedDeliveries.length > 0 && (
             <Link
               to="/admin/deliveries"
-              className="p-4 rounded-2xl bg-[#FBE3B0]/50 border border-[#D9A441] flex items-center justify-between gap-3 hover:bg-[#FBE3B0]/70 transition-colors"
+              className="p-4 rounded-2xl bg-saffron-soft/60 border border-saffron/50 flex items-center justify-between gap-3 hover:bg-saffron-soft/80 transition-colors"
             >
               <div className="flex items-center gap-3">
-                <AlertTriangle className="w-5 h-5 text-[#B87C14] shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-saffron-strong shrink-0" />
                 <div>
                   <p className="text-sm font-bold text-ink">
                     {unassignedDeliveries.length} Pengiriman Belum Ada Kurir
@@ -188,7 +188,7 @@ export function AdminDashboardPage() {
           {lowStockItems.length > 0 && (
             <Link
               to="/admin/inventory"
-              className="p-4 rounded-2xl bg-tint-soft border border-[#B9787A] flex items-center justify-between gap-3 hover:bg-tint transition-colors"
+              className="p-4 rounded-2xl bg-primary-soft border border-primary/20 flex items-center justify-between gap-3 hover:bg-primary-soft/70 transition-colors"
             >
               <div className="flex items-center gap-3">
                 <AlertTriangle className="w-5 h-5 text-primary shrink-0" />
@@ -221,25 +221,28 @@ export function AdminDashboardPage() {
               <AreaChart data={WEEKLY_SALES_SERIES}>
                 <defs>
                   <linearGradient id="pinkRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6E2432" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#6E2432" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--color-primary)" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#DDD0BD" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#6B5A4E' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#6B5A4E' }}
-                  tickFormatter={(v) => `${Math.round(v / 1000)}k`}
+                  tick={{ fontSize: 11, fill: 'var(--color-muted)' }}
+                />
+                <Tooltip
+                  formatter={(value) => [formatRupiah(Number(value ?? 0)), 'Pendapatan']}
+                  contentStyle={{ borderRadius: 12, borderColor: 'var(--color-line)', fontSize: 12 }}
                 />
                 <Tooltip
                   formatter={(value) => formatRupiah(Number(value))}
-                  contentStyle={{ borderRadius: 12, borderColor: '#DDD0BD', fontSize: 12 }}
+                  contentStyle={{ borderRadius: 12, borderColor: 'var(--color-line)', fontSize: 12 }}
                 />
                 <Area
                   type="monotone"
                   dataKey="revenue"
                   name="Pendapatan"
-                  stroke="#6E2432"
+                  stroke="var(--color-primary)"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#pinkRev)"
@@ -257,13 +260,13 @@ export function AdminDashboardPage() {
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={WEEKLY_SALES_SERIES}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#DDD0BD" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#6B5A4E' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#6B5A4E' }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--color-muted)' }} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 12, borderColor: '#DDD0BD', fontSize: 12 }}
+                  contentStyle={{ borderRadius: 12, borderColor: 'var(--color-line)', fontSize: 12 }}
                 />
-                <Bar dataKey="orders" name="Pesanan" fill="#5B86A6" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="orders" name="Pesanan" fill="var(--color-terracotta)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -310,7 +313,7 @@ export function AdminDashboardPage() {
             {bestSellers.map((p, idx) => (
               <div key={p.id} className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-5 h-5 rounded-full bg-tint text-primary font-bold flex items-center justify-center text-[11px] shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-primary-soft text-primary font-bold flex items-center justify-center text-[11px] shrink-0">
                     {idx + 1}
                   </span>
                   <span className="font-semibold text-ink truncate">{p.name}</span>

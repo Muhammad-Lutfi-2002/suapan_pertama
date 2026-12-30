@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import {
@@ -15,6 +15,7 @@ import {
   Smartphone,
   ShieldCheck,
   AlertCircle,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { DELIVERY_TIME_SLOTS, TODAY_DATE } from '../../data/mockData';
@@ -65,6 +66,23 @@ export function CheckoutPage() {
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [isGuestMode, setIsGuestMode] = useState(!activeCustomer);
+  const pageTopRef = useRef<HTMLDivElement>(null);
+  const isFirstStepRender = useRef(true);
+
+  // Tiap langkah checkout punya tinggi berbeda; gulirkan kembali ke atas
+  // konten agar judul langkah baru selalu terlihat setelah tombol "Lanjut".
+  useEffect(() => {
+    if (isFirstStepRender.current) {
+      isFirstStepRender.current = false;
+      return;
+    }
+    const container = pageTopRef.current;
+    if (!container) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const headerOffset = 64 + 20;
+    const top = container.getBoundingClientRect().top + window.scrollY - headerOffset;
+    window.scrollTo({ top: Math.max(top, 0), behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [step]);
 
   // Step 1: Customer info
   const [customerName, setCustomerName] = useState(activeCustomer?.name || '');
@@ -99,6 +117,23 @@ export function CheckoutPage() {
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [formErrorTick, setFormErrorTick] = useState(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  const reportFormError = (message: string) => {
+    setFormError(message);
+    setFormErrorTick((tick) => tick + 1);
+  };
+
+  // Di ponsel/tablet tombol lanjut menempel di bawah layar; tanpa ini pesan
+  // validasi di bagian atas halaman tidak terlihat saat tombol ditekan.
+  useEffect(() => {
+    if (formErrorTick === 0) return;
+    const el = errorRef.current;
+    if (!el) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+  }, [formErrorTick]);
 
   const subtotal = checkoutItems.reduce((sum, ci) => {
     const avail = getProductAvailability(ci.productId, targetDate);
@@ -141,31 +176,31 @@ export function CheckoutPage() {
     if (targetStep > 1) {
       const check = customerSchema.safeParse({ customerName, customerPhone });
       if (!check.success) {
-        setFormError(check.error.issues[0].message);
+        reportFormError(check.error.issues[0].message);
         setStep(1);
         return;
       }
     }
     if (targetStep > 2 && selectedMethod !== 'PICKUP') {
       if (!selectedZoneId || !activeArea) {
-        setFormError('Pilih kecamatan/wilayah layanan yang tersedia.');
+        reportFormError('Pilih kecamatan/wilayah layanan yang tersedia.');
         setStep(2);
         return;
       }
       if (subtotal < activeArea.minSpend) {
-        setFormError(
+        reportFormError(
           `Minimal belanja untuk ${activeArea.kecamatan} adalah ${formatRupiah(activeArea.minSpend)}.`
         );
         setStep(2);
         return;
       }
       if (addressLine.trim().length < 10) {
-        setFormError('Lengkapi alamat tujuan minimal 10 karakter.');
+        reportFormError('Lengkapi alamat tujuan minimal 10 karakter.');
         setStep(2);
         return;
       }
       if (!isValidWhatsapp(recipientPhone || customerPhone)) {
-        setFormError('Nomor telepon penerima tidak valid.');
+        reportFormError('Nomor telepon penerima tidak valid.');
         setStep(2);
         return;
       }
@@ -177,17 +212,17 @@ export function CheckoutPage() {
     setFormError('');
     const check = customerSchema.safeParse({ customerName, customerPhone });
     if (!check.success) {
-      setFormError(check.error.issues[0].message);
+      reportFormError(check.error.issues[0].message);
       setStep(1);
       return;
     }
     if (selectedMethod !== 'PICKUP' && addressLine.trim().length < 10) {
-      setFormError('Alamat pengiriman belum lengkap.');
+      reportFormError('Alamat pengiriman belum lengkap.');
       setStep(2);
       return;
     }
     if (!agreedTerms) {
-      setFormError('Centang persetujuan syarat dan kebijakan pembatalan.');
+      reportFormError('Centang persetujuan syarat dan kebijakan pembatalan.');
       return;
     }
 
@@ -225,7 +260,7 @@ export function CheckoutPage() {
 
     setSubmitting(false);
     if (!res.ok || !res.order) {
-      setFormError(res.error || 'Gagal membuat pesanan.');
+      reportFormError(res.error || 'Gagal membuat pesanan.');
       showToast(res.error || 'Gagal membuat pesanan.', 'error');
       return;
     }
@@ -273,7 +308,7 @@ export function CheckoutPage() {
   };
 
   return (
-    <div className="bg-canvas min-h-screen py-8 md:py-10">
+    <div ref={pageTopRef} className="bg-canvas min-h-screen py-8 md:py-10">
       <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -298,7 +333,7 @@ export function CheckoutPage() {
                 step === s.num
                   ? 'bg-primary text-white'
                   : step > s.num
-                  ? 'bg-[#E5F2EB] text-[#2F7A5A]'
+                  ? 'bg-leaf-soft text-leaf-strong'
                   : 'text-muted hover:bg-canvas'
               }`}
             >
@@ -311,7 +346,11 @@ export function CheckoutPage() {
         </div>
 
         {formError && (
-          <div className="p-4 rounded-xl bg-[#FDECEC] border border-[#F2B8B5] flex items-center gap-2.5 text-sm text-[#B3261E] font-medium">
+          <div
+            ref={errorRef}
+            role="alert"
+            className="p-4 rounded-xl bg-brick-soft border border-brick/25 flex items-center gap-2.5 text-sm text-brick font-medium"
+          >
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{formError}</span>
           </div>
@@ -320,9 +359,12 @@ export function CheckoutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Form Steps */}
           <div className="lg:col-span-8 space-y-5">
-            <details className="lg:hidden bg-white rounded-xl border border-line">
-              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-ink">
-                <span>Rincian biaya</span>
+            <details className="group lg:hidden bg-white rounded-xl border border-line">
+              <summary className="flex min-h-12 list-none cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center gap-2">
+                  <ChevronDown className="w-4 h-4 text-muted transition-transform group-open:rotate-180" />
+                  <span>Rincian biaya</span>
+                </span>
                 <span className="tabular-nums text-primary">{formatRupiah(grandTotal)}</span>
               </summary>
               <dl className="space-y-2 border-t border-line px-4 py-3 text-sm tabular-nums">
@@ -380,7 +422,7 @@ export function CheckoutPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-ink mb-1.5">
-                      Nama Lengkap Pemesan <span className="text-[#C0504D]">*</span>
+                      Nama Lengkap Pemesan <span className="text-brick">*</span>
                     </label>
                     <input
                       type="text"
@@ -392,7 +434,7 @@ export function CheckoutPage() {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-ink mb-1.5">
-                      Nomor WhatsApp Aktif <span className="text-[#C0504D]">*</span>
+                      Nomor WhatsApp Aktif <span className="text-brick">*</span>
                     </label>
                     <input
                       type="tel"
@@ -462,7 +504,7 @@ export function CheckoutPage() {
                           onClick={() => setSelectedMethod(m.code)}
                           className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between gap-2 ${
                             disabled
-                              ? 'opacity-60 bg-[#F8F0E8] border-line cursor-not-allowed'
+                              ? 'opacity-60 bg-canvas border-line cursor-not-allowed'
                               : selectedMethod === m.code
                               ? 'border-primary bg-tint-soft'
                               : 'border-line bg-white hover:border-primary'
@@ -484,7 +526,7 @@ export function CheckoutPage() {
                           </div>
                           <p className="text-xs text-muted leading-snug">{m.description}</p>
                           {disabled && (
-                            <p className="text-[11px] font-semibold text-[#B3261E]">
+                            <p className="text-[11px] font-semibold text-brick">
                               {m.customerNote}
                             </p>
                           )}
@@ -547,7 +589,7 @@ export function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-ink mb-1.5">
-                          Kecamatan / Area Layanan <span className="text-[#C0504D]">*</span>
+                          Kecamatan / Area Layanan <span className="text-brick">*</span>
                         </label>
                         <select
                           value={selectedZoneId}
@@ -565,7 +607,7 @@ export function CheckoutPage() {
                       </div>
                       <div>
                         <label className="block text-xs font-bold text-ink mb-1.5">
-                          Nama Penerima <span className="text-[#C0504D]">*</span>
+                          Nama Penerima <span className="text-brick">*</span>
                         </label>
                         <input
                           type="text"
@@ -580,7 +622,7 @@ export function CheckoutPage() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-ink mb-1.5">
-                          Telepon Penerima <span className="text-[#C0504D]">*</span>
+                          Telepon Penerima <span className="text-brick">*</span>
                         </label>
                         <input
                           type="tel"
@@ -607,7 +649,7 @@ export function CheckoutPage() {
 
                     <div>
                       <label className="block text-xs font-bold text-ink mb-1.5">
-                        Alamat Lengkap (Jalan, No. Rumah, RT/RW, Patokan) <span className="text-[#C0504D]">*</span>
+                        Alamat Lengkap (Jalan, No. Rumah, RT/RW, Patokan) <span className="text-brick">*</span>
                       </label>
                       <textarea
                         rows={3}
@@ -667,7 +709,7 @@ export function CheckoutPage() {
                           onClick={() => setSelectedSlot(slot.label)}
                           className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${
                             isFull
-                              ? 'bg-[#F2ECE9] border-line opacity-60 cursor-not-allowed'
+                              ? 'bg-tint border-line opacity-60 cursor-not-allowed'
                               : selectedSlot === slot.label
                               ? 'border-primary bg-tint-soft'
                               : 'border-line bg-white hover:border-primary'
@@ -679,7 +721,7 @@ export function CheckoutPage() {
                           </div>
                           <span
                             className={`text-xs font-semibold tabular-nums ${
-                              isFull ? 'text-[#B3261E]' : 'text-[#4F6B45]'
+                              isFull ? 'text-brick' : 'text-leaf-strong'
                             }`}
                           >
                             {isFull ? 'Slot Penuh' : `Sisa ${remaining} slot`}
@@ -992,7 +1034,7 @@ export function CheckoutPage() {
               {voucherCode && voucherRes && (
                 <p
                   className={`text-[11px] mt-1 font-medium ${
-                    voucherRes.valid ? 'text-[#4F6B45]' : 'text-[#C0504D]'
+                    voucherRes.valid ? 'text-leaf-strong' : 'text-brick'
                   }`}
                 >
                   {voucherRes.valid
@@ -1008,7 +1050,7 @@ export function CheckoutPage() {
                 <span className="font-semibold tabular-nums">{formatRupiah(subtotal)}</span>
               </div>
               {discountTotal > 0 && (
-                <div className="flex justify-between text-[#4F6B45]">
+                <div className="flex justify-between text-leaf-strong">
                   <span>Diskon Voucher</span>
                   <span className="font-semibold tabular-nums">-{formatRupiah(discountTotal)}</span>
                 </div>
@@ -1018,7 +1060,7 @@ export function CheckoutPage() {
                 <span className="font-semibold tabular-nums">{formatRupiah(shippingFee)}</span>
               </div>
               {shippingDiscount > 0 && (
-                <div className="flex justify-between text-[#4F6B45]">
+                <div className="flex justify-between text-leaf-strong">
                   <span>Potongan Ongkir</span>
                   <span className="font-semibold tabular-nums">-{formatRupiah(shippingDiscount)}</span>
                 </div>
@@ -1032,7 +1074,7 @@ export function CheckoutPage() {
             </div>
 
             <div className="pt-2 flex items-center gap-2 text-[11px] text-muted">
-              <ShieldCheck className="w-4 h-4 text-[#4F6B45] shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-leaf shrink-0" />
               <span>Stok dikunci saat pesanan dibuat. Pembayaran diverifikasi otomatis.</span>
             </div>
           </aside>
