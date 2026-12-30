@@ -95,7 +95,7 @@ export function ColorSection() {
         <div
           className="mt-3 flex h-3 overflow-hidden rounded-pill border border-line"
           role="img"
-          aria-label="Proporsi warna: 60 persen ivory dan surface, 25 persen rose dan sand, 10 persen cokelat sangrai, 5 persen aksen dan status"
+          aria-label="Proporsi warna: 60 persen ivory dan surface, 25 persen rose dan sand, 10 persen burgundy, 5 persen aksen dan status"
         >
           {COLOR_RATIO.map((segment) => (
             <span

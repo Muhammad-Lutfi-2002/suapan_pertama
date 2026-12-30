@@ -8,14 +8,14 @@
 
 ## 1. Identity in one paragraph
 
-Suapan Pertama means "the first bite". The interface behaves like a well-set home dining table: a warm ivory tablecloth, a trusted roasted-brown voice (kluwek-braised dishes, braided mats), terracotta energy (sambal, unglazed clay), and dusty rose as the human touch. Two fresh accents keep the palette cheerful without becoming sweet: **pandan green** for freshness and availability, **saffron** for ratings and gentle warnings.
+Suapan Pertama means "the first bite". The interface behaves like a well-set home dining table: a warm ivory tablecloth, a trusted burgundy voice (kluwek-braised dishes, braided mats), terracotta energy (sambal, unglazed clay), and dusty rose as the human touch. Two fresh accents keep the palette cheerful without becoming sweet: **pandan green** for freshness and availability, **saffron** for ratings and gentle warnings.
 
-The signature element is the **logo** — a dark roasted-brown bowl with a spoon carrying the first terracotta bite. It appears once, confidently: as the brand lockup (favicon, header, footer, admin login), as the compact mark next to the stacked `SUAPAN PERTAMA` wordmark, and as the base for the warm brown primary color. The **rantang** (stacked tiffin carrier) stays as the supporting motif for empty states and illustrations. Supporting signatures:
+The signature element is the **logo** — a dark roasted-brown bowl with a spoon carrying the first terracotta bite. It appears once, confidently: as the brand lockup (favicon, header, footer, admin login), and as the compact mark next to the stacked `SUAPAN PERTAMA` wordmark. The **rantang** (stacked tiffin carrier) stays as the supporting motif for empty states and illustrations, and burgundy remains the primary color of the interface. Supporting signatures:
 
 - **Menu stamps** — slightly rotated labels (`Baru`, `Best Seller`, `Promo`, `Habis`) tucked into the photo corner, max one per card.
 - **Pill buttons, warm rectangles** — actions are pills; surfaces, inputs, and cards are soft rectangles. This contrast makes "what can be pressed" instantly readable.
 - **Terracotta title rule** — a 36 × 3px rounded bar under section headings.
-- **Two-tone focus ring** — cream inner ring, terracotta outer ring, visible on both light and roasted-brown surfaces.
+- **Two-tone focus ring** — cream inner ring, terracotta outer ring, visible on both light and burgundy surfaces.
 
 We borrow usability standards from Gojek/Grab/Shopee (clear hierarchy, sticky primary action, bottom navigation, honest states) and pair them with the warmth of a premium Indonesian food brand.
 
@@ -25,7 +25,7 @@ We borrow usability standards from Gojek/Grab/Shopee (clear hierarchy, sticky pr
 
 1. **The food photo is the star.** Calm surfaces, generous whitespace, soft warm shadows — never decoration that competes with the dish.
 2. **Warm, not overly sweet.** Dusty rose is a touch (badges, soft panels, illustration), never the dominant color.
-3. **Shortest path to order.** One roasted-brown primary action per screen, always in thumb reach on mobile.
+3. **Shortest path to order.** One burgundy primary action per screen, always in thumb reach on mobile.
 4. **Mobile-first, honest on every screen.** Designed from 360px: 44px touch targets, bottom navigation for the five main destinations, sticky CTA bars.
 5. **Consistent but not identical.** Customer storefront and admin dashboard share tokens and primitives; density and navigation adapt to the task.
 
@@ -39,9 +39,9 @@ All colors are tokens in `src/index.css`. Legacy token names (`canvas`, `ink`, `
 
 | Role | Token | Hex | Use |
 | --- | --- | --- | --- |
-| Brand lead | `primary` | `#4A3729` | Primary buttons, headlines, trust elements (logo brown) |
-| Brand hover | `primary-hover` | `#36271B` | Hover / pressed primary |
-| Soft brown | `primary-soft` | `#EFE5D8` | Soft buttons, confirmed status |
+| Brand lead | `primary` | `#6E2432` | Primary buttons, headlines, trust elements |
+| Brand hover | `primary-hover` | `#521922` | Hover / pressed primary |
+| Soft burgundy | `primary-soft` | `#F5E3E7` | Soft buttons, confirmed status |
 | Energy | `terracotta` | `#A84A2A` | Active accents, title rules, links, promo |
 | Human touch | `rose` | `#C48A86` | Stamps, illustration fills, decorative fills |
 | Rose text | `rose-strong` | `#8E5053` | Text/icons on `rose-soft` |
@@ -75,7 +75,7 @@ All colors are tokens in `src/index.css`. Legacy token names (`canvas`, `ink`, `
 | --- | --- | --- |
 | `#2E1D18` ink | `#FAF4E9` canvas | 14.70 : 1 |
 | `#6D594D` muted | `#FAF4E9` canvas | 6.02 : 1 |
-| `#FFFDF9` white | `#4A3729` primary | 11.06 : 1 |
+| `#FFFDF9` white | `#6E2432` primary | 10.54 : 1 |
 | `#FFFDF9` white | `#A84A2A` terracotta | 5.62 : 1 |
 | `#FFFDF9` white | `#33704F` leaf | 5.79 : 1 |
 | `#FFFDF9` white | `#B33A36` brick | 5.78 : 1 |
@@ -92,7 +92,7 @@ All colors are tokens in `src/index.css`. Legacy token names (`canvas`, `ink`, `
 
 - **60%** ivory + warm surface
 - **25%** rose / sand soft surfaces
-- **10%** roasted brown
+- **10%** burgundy
 - **5%** terracotta + fresh accents + status
 
 ### 3.5 Status mapping (`src/utils/format.ts`)
@@ -177,7 +177,7 @@ Shadows are tinted with ink (`rgba(46, 29, 24, …)`), never pure black:
 | `shadow-xs` | Inset-level lift (stepper) |
 | `shadow-card` | Resting card |
 | `shadow-lift` | Card hover, popover |
-| `shadow-cta` | Primary button glow (roasted-brown tint) |
+| `shadow-cta` | Primary button glow (burgundy tint) |
 | `shadow-overlay` | Dialog and sheet |
 
 Cards rest on `shadow-card`; hover raises 2px to `shadow-lift` over 200ms.
@@ -223,7 +223,7 @@ Primitives live in `src/components/ui/` and are exported from `src/components/ui
 | --- | --- | --- |
 | `Button`, `ButtonLink`, `IconButton`, `buttonVariants` | `Button.tsx` | `variant`: primary / secondary / soft / ghost / danger / marketplace / link · `size`: sm(36) / md(44) / lg(52) / icon(44) / icon-sm(36) · `fullWidth`, `loading` (spinner + `aria-busy`, blocks double click) |
 | `Badge`, `Stamp` | `Badge.tsx` | `tone`: neutral / primary / terracotta / rose / leaf / saffron / brick / info · `variant`: soft / solid · `size`, `dot`, `icon`. `Stamp` = menu label, tones primary / terracotta / saffron / ink / rose |
-| `Card` | `Card.tsx` | `tone`: surface / canvas / tint / burgundy (roasted-brown fill) / rose · `padding`: none / sm / md / lg · `interactive` (hover lift) |
+| `Card` | `Card.tsx` | `tone`: surface / canvas / tint / burgundy / rose · `padding`: none / sm / md / lg · `interactive` (hover lift) |
 | `Field`, `Input`, `Textarea`, `Select`, `Checkbox` | `Field.tsx` | `Field` renders label (required `*` with SR text, optional label), hint/success/error (`role="alert"`), `fieldErrorId()` / `fieldHintId()` helpers. Inputs stretch 44px, `aria-[invalid=true]` → brick border. `Select` includes chevron. `Checkbox` wraps label + hint |
 | `Chip`, `ChipRail` | `Chip.tsx` | Selectable filter pill (`aria-pressed`), optional icon/count. `ChipRail` = horizontal scroll rail on mobile, wrapping on desktop |
 | `SegmentedTabs` | `Tabs.tsx` | Accessible `tablist` with arrow / Home / End navigation, roving tabindex, spring pill indicator (`motion` `layoutId`) |
@@ -244,7 +244,7 @@ Primitives live in `src/components/ui/` and are exported from `src/components/ui
 - **Disabled** — 50% opacity, `pointer-events: none`, `cursor-not-allowed`.
 - **Loading** — spinner + `aria-busy`, label stays, click suppressed.
 - **Invalid** — brick border + icon + message linked via `aria-describedby`.
-- **Selected** — solid roasted-brown fill with white text (chips, tabs) or soft brown surface (navigation).
+- **Selected** — solid burgundy fill with white text (chips, tabs) or soft burgundy surface (navigation).
 
 ---
 
@@ -261,10 +261,10 @@ Primitives live in `src/components/ui/` and are exported from `src/components/ui
 
 ## 11. Navigation patterns
 
-- **Customer desktop:** sticky top bar (warm surface 90% + blur): brand, five text links, search toggle, cart with count badge, orders link, account button. Active link is roasted brown with underline.
-- **Customer mobile:** compact top bar (brand, search, cart, menu) + fixed bottom navigation with five destinations: Beranda, Menu, Keranjang, Pesanan, Akun. Active state = roasted-brown text + terracotta top indicator (spring `layoutId`). Cart badge pops on change.
-- **Cart pill:** when the cart has items on home/menu/today's menu, a roasted-brown bar sits above the bottom navigation linking to `/cart`.
-- **Admin:** 252px sidebar (collapsible to 72px), grouped by task (Ringkasan, Operasional, Katalog, Keuangan, Pemasaran & Konten, Pelanggan & Sistem), active = soft brown surface + primary text; top bar with breadcrumb, store open/closed toggle, account.
+- **Customer desktop:** sticky top bar (warm surface 90% + blur): brand, five text links, search toggle, cart with count badge, orders link, account button. Active link is burgundy with underline.
+- **Customer mobile:** compact top bar (brand, search, cart, menu) + fixed bottom navigation with five destinations: Beranda, Menu, Keranjang, Pesanan, Akun. Active state = burgundy text + terracotta top indicator (spring `layoutId`). Cart badge pops on change.
+- **Cart pill:** when the cart has items on home/menu/today's menu, a burgundy bar sits above the bottom navigation linking to `/cart`.
+- **Admin:** 252px sidebar (collapsible to 72px), grouped by task (Ringkasan, Operasional, Katalog, Keuangan, Pemasaran & Konten, Pelanggan & Sistem), active = soft burgundy surface + primary text; top bar with breadcrumb, store open/closed toggle, account.
 - **Design System:** sticky header + sticky table of contents (desktop) / horizontal chip rail (mobile).
 
 ---
@@ -272,7 +272,7 @@ Primitives live in `src/components/ui/` and are exported from `src/components/ui
 ## 12. Forms
 
 - Label above the control, always visible. Required fields show `*` plus SR-only "(wajib diisi)"; optional fields show "Opsional".
-- Height 44px (`h-11`), `rounded-xl` (16px), white surface, hairline border; focus turns border roasted brown plus the global focus ring.
+- Height 44px (`h-11`), `rounded-xl` (16px), white surface, hairline border; focus turns border burgundy plus the global focus ring.
 - Errors: brick border, inline icon + message (`role="alert"`), linked with `aria-describedby`. Success: leaf check message.
 - Special controls: `QuantityStepper`, slot chips (`Chip`), voucher input with apply button, notes with character counter.
 - Mobile inputs use 16px text to prevent zoom-on-focus.
@@ -320,7 +320,7 @@ Primitives live in `src/components/ui/` and are exported from `src/components/ui
 | --- | --- |
 | Use `bg-white` (warm surface) for cards and `bg-canvas` for pages | Use pure white or cool grays |
 | Put white text only on `primary`, `terracotta`, `leaf`, `brick`, `info` | Put white text on `rose` or `saffron` |
-| One roasted-brown primary action per view | Stack two primary buttons side by side |
+| One burgundy primary action per view | Stack two primary buttons side by side |
 | One menu stamp per card | Cover food photos with multiple badges |
 | Use tokens for new UI | Hard-code hex utilities in new components |
 | Use `font-editorial` for headlines only | Set body copy in serif or below 14px |
