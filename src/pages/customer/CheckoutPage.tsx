@@ -15,6 +15,7 @@ import {
   Smartphone,
   ShieldCheck,
   AlertCircle,
+  ChevronDown,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { DELIVERY_TIME_SLOTS, TODAY_DATE } from '../../data/mockData';
@@ -116,6 +117,23 @@ export function CheckoutPage() {
   const [agreedTerms, setAgreedTerms] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
+  const [formErrorTick, setFormErrorTick] = useState(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  const reportFormError = (message: string) => {
+    setFormError(message);
+    setFormErrorTick((tick) => tick + 1);
+  };
+
+  // Di ponsel/tablet tombol lanjut menempel di bawah layar; tanpa ini pesan
+  // validasi di bagian atas halaman tidak terlihat saat tombol ditekan.
+  useEffect(() => {
+    if (formErrorTick === 0) return;
+    const el = errorRef.current;
+    if (!el) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+  }, [formErrorTick]);
 
   const subtotal = checkoutItems.reduce((sum, ci) => {
     const avail = getProductAvailability(ci.productId, targetDate);
@@ -158,31 +176,31 @@ export function CheckoutPage() {
     if (targetStep > 1) {
       const check = customerSchema.safeParse({ customerName, customerPhone });
       if (!check.success) {
-        setFormError(check.error.issues[0].message);
+        reportFormError(check.error.issues[0].message);
         setStep(1);
         return;
       }
     }
     if (targetStep > 2 && selectedMethod !== 'PICKUP') {
       if (!selectedZoneId || !activeArea) {
-        setFormError('Pilih kecamatan/wilayah layanan yang tersedia.');
+        reportFormError('Pilih kecamatan/wilayah layanan yang tersedia.');
         setStep(2);
         return;
       }
       if (subtotal < activeArea.minSpend) {
-        setFormError(
+        reportFormError(
           `Minimal belanja untuk ${activeArea.kecamatan} adalah ${formatRupiah(activeArea.minSpend)}.`
         );
         setStep(2);
         return;
       }
       if (addressLine.trim().length < 10) {
-        setFormError('Lengkapi alamat tujuan minimal 10 karakter.');
+        reportFormError('Lengkapi alamat tujuan minimal 10 karakter.');
         setStep(2);
         return;
       }
       if (!isValidWhatsapp(recipientPhone || customerPhone)) {
-        setFormError('Nomor telepon penerima tidak valid.');
+        reportFormError('Nomor telepon penerima tidak valid.');
         setStep(2);
         return;
       }
@@ -194,17 +212,17 @@ export function CheckoutPage() {
     setFormError('');
     const check = customerSchema.safeParse({ customerName, customerPhone });
     if (!check.success) {
-      setFormError(check.error.issues[0].message);
+      reportFormError(check.error.issues[0].message);
       setStep(1);
       return;
     }
     if (selectedMethod !== 'PICKUP' && addressLine.trim().length < 10) {
-      setFormError('Alamat pengiriman belum lengkap.');
+      reportFormError('Alamat pengiriman belum lengkap.');
       setStep(2);
       return;
     }
     if (!agreedTerms) {
-      setFormError('Centang persetujuan syarat dan kebijakan pembatalan.');
+      reportFormError('Centang persetujuan syarat dan kebijakan pembatalan.');
       return;
     }
 
@@ -242,7 +260,7 @@ export function CheckoutPage() {
 
     setSubmitting(false);
     if (!res.ok || !res.order) {
-      setFormError(res.error || 'Gagal membuat pesanan.');
+      reportFormError(res.error || 'Gagal membuat pesanan.');
       showToast(res.error || 'Gagal membuat pesanan.', 'error');
       return;
     }
@@ -328,7 +346,11 @@ export function CheckoutPage() {
         </div>
 
         {formError && (
-          <div className="p-4 rounded-xl bg-brick-soft border border-brick/25 flex items-center gap-2.5 text-sm text-brick font-medium">
+          <div
+            ref={errorRef}
+            role="alert"
+            className="p-4 rounded-xl bg-brick-soft border border-brick/25 flex items-center gap-2.5 text-sm text-brick font-medium"
+          >
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{formError}</span>
           </div>
@@ -337,9 +359,12 @@ export function CheckoutPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Form Steps */}
           <div className="lg:col-span-8 space-y-5">
-            <details className="lg:hidden bg-white rounded-xl border border-line">
-              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-ink">
-                <span>Rincian biaya</span>
+            <details className="group lg:hidden bg-white rounded-xl border border-line">
+              <summary className="flex min-h-12 list-none cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center gap-2">
+                  <ChevronDown className="w-4 h-4 text-muted transition-transform group-open:rotate-180" />
+                  <span>Rincian biaya</span>
+                </span>
                 <span className="tabular-nums text-primary">{formatRupiah(grandTotal)}</span>
               </summary>
               <dl className="space-y-2 border-t border-line px-4 py-3 text-sm tabular-nums">
