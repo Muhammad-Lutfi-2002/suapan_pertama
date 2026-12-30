@@ -14,7 +14,7 @@ import { TrendingUp, ShoppingBag, Truck, ExternalLink } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah } from '../../utils/format';
 
-const COLORS = ['#6E2432', '#4F6B45', '#D4943A', '#4A362C'];
+const COLORS = ['#4A3729', '#4F6B45', '#D4943A', '#4A362C'];
 
 export function AdminAnalyticsPage() {
   const { orders, payments, deliveries, marketplaceClicks } = useApp();
@@ -169,7 +169,7 @@ export function AdminAnalyticsPage() {
                   formatter={(value) => [formatRupiah(Number(value ?? 0)), 'Pendapatan']}
                   contentStyle={{ borderRadius: 12, borderColor: '#DDD0BD' }}
                 />
-                <Bar dataKey="total" fill="#6E2432" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="total" fill="#4A3729" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

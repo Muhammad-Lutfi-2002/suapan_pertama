@@ -47,9 +47,9 @@
   --color-line-strong: #CFBEA6;
 
   /* ---------- Warna: merek ---------- */
-  --color-primary: #6E2432;
-  --color-primary-hover: #521922;
-  --color-primary-soft: #F5E3E7;
+  --color-primary: #4A3729;
+  --color-primary-hover: #36271B;
+  --color-primary-soft: #EFE5D8;
   --color-terracotta: #A84A2A;
   --color-terracotta-hover: #8D3B1F;
   --color-terracotta-soft: #F8E3D7;
@@ -88,8 +88,8 @@
   --color-pink-soft: #F5E2DE;
   --color-pink-light: #F9EFE4;
   --color-pink-blush: #E8C7C0;
-  --color-rose-action: #6E2432;
-  --color-rose-hover: #521922;
+  --color-rose-action: #4A3729;
+  --color-rose-hover: #36271B;
 
   /* ---------- Elevasi (bayangan hangat berbasis tinta cokelat) ---------- */
   --shadow-xs: 0 1px 2px rgba(46, 29, 24, 0.06);
@@ -100,7 +100,7 @@
   --shadow-2xl: 0 36px 72px -28px rgba(46, 29, 24, 0.38);
   --shadow-card: 0 1px 2px rgba(46, 29, 24, 0.04), 0 10px 24px -16px rgba(46, 29, 24, 0.18);
   --shadow-lift: 0 6px 14px -6px rgba(46, 29, 24, 0.12), 0 18px 36px -18px rgba(46, 29, 24, 0.24);
-  --shadow-cta: 0 10px 20px -10px rgba(110, 36, 50, 0.55);
+  --shadow-cta: 0 10px 20px -10px rgba(74, 55, 41, 0.5);
   --shadow-overlay: 0 24px 64px -24px rgba(46, 29, 24, 0.45);
 
   /* ---------- Gerak ---------- */

@@ -27,7 +27,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { BrandLogo } from '../common/BrandLogo';
+import { BrandLogo, BrandLockup } from '../common/BrandLogo';
 
 const BREADCRUMB_MAP: Record<string, string> = {
   dashboard: 'Dashboard Overview',
@@ -69,7 +69,11 @@ export function AdminLayout() {
     return (
       <div className="min-h-screen bg-[#F8F0E8] flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 text-center space-y-4">
-          <BrandLogo />
+          <div className="flex justify-center">
+            <span className="inline-flex rounded-2xl border border-line bg-canvas px-5 py-4">
+              <BrandLockup className="h-28 w-auto" />
+            </span>
+          </div>
           <h1 className="text-xl font-bold text-ink">Sesi Admin Diperlukan</h1>
           <p className="text-sm text-muted">
             Silakan masuk terlebih dahulu untuk mengakses Admin Dashboard Suapan Pertama.

@@ -7,7 +7,7 @@ export const DESIGN_SYSTEM = {
   codename: 'Rantang & Kain Meja',
   headline: 'Rantang & Kain Meja',
   summary:
-    'Fondasi visual Suapan Pertama dibangun dari meja makan rumah: kain ivory yang hangat, rantang susun sebagai tanda pengenal, burgundy sebagai suara yang dipercaya, terakota sebagai energi dapur, dan dusty rose sebagai sentuhan manusiawi.',
+    'Fondasi visual Suapan Pertama dibangun dari meja makan rumah: kain ivory yang hangat, mangkuk dan sendok sebagai tanda pengenal, cokelat sangrai sebagai suara yang dipercaya, terakota sebagai energi dapur, dan dusty rose sebagai sentuhan manusiawi.',
 } as const;
 
 export interface Swatch {
@@ -29,27 +29,27 @@ export const COLOR_GROUPS: SwatchGroup[] = [
   {
     id: 'merek',
     title: 'Warna merek',
-    caption: 'Burgundy memimpin, terakota menggerakkan, dusty rose melunakkan.',
+    caption: 'Cokelat sangrai memimpin, terakota menggerakkan, dusty rose melunakkan.',
     swatches: [
       {
-        name: 'Deep Burgundy',
+        name: 'Roasted Brown',
         token: 'primary',
         utility: 'bg-primary',
-        hex: '#6E2432',
-        role: 'Tombol utama, judul, elemen kepercayaan. Teks terang di atasnya 10,5:1.',
+        hex: '#4A3729',
+        role: 'Warna lambang dan tombol utama. Teks terang di atasnya 11:1, di atas ivory 10,3:1.',
       },
       {
-        name: 'Burgundy Hover',
+        name: 'Roasted Brown Hover',
         token: 'primary-hover',
         utility: 'bg-primary-hover',
-        hex: '#521922',
+        hex: '#36271B',
         role: 'Hover dan tekan untuk aksi utama.',
       },
       {
         name: 'Primary Soft',
         token: 'primary-soft',
         utility: 'bg-primary-soft',
-        hex: '#F5E3E7',
+        hex: '#EFE5D8',
         role: 'Latar tombol lembut dan status terkonfirmasi.',
       },
       {
@@ -234,7 +234,7 @@ export const COLOR_GROUPS: SwatchGroup[] = [
 export const COLOR_RATIO = [
   { label: 'Ivory & surface', percent: 60, className: 'bg-canvas' },
   { label: 'Rose & sand lembut', percent: 25, className: 'bg-rose-soft' },
-  { label: 'Burgundy', percent: 10, className: 'bg-primary' },
+  { label: 'Cokelat sangrai', percent: 10, className: 'bg-primary' },
   { label: 'Aksen & status', percent: 5, className: 'bg-terracotta' },
 ];
 
@@ -245,11 +245,11 @@ export const PRINCIPLES = [
   },
   {
     title: 'Hangat, bukan manis berlebihan',
-    body: 'Dusty rose hadir sebagai sentuhan pada lencana, panel, dan ilustrasi. Burgundy dan terakota yang memegang kendali.',
+    body: 'Dusty rose hadir sebagai sentuhan pada lencana, panel, dan ilustrasi. Cokelat sangrai dan terakota yang memegang kendali.',
   },
   {
     title: 'Jalan ke pesan sependek mungkin',
-    body: 'Satu aksi utama per layar. Tombol utama selalu burgundy dan berada dalam jangkauan ibu jari di ponsel.',
+    body: 'Satu aksi utama per layar. Tombol utama selalu cokelat sangrai dan berada dalam jangkauan ibu jari di ponsel.',
   },
   {
     title: 'Mobile-first, jujur di semua layar',
@@ -348,7 +348,7 @@ export const SHADOW_SCALE = [
   { token: 'shadow-xs', usage: 'Sisipan halus (stepper)' },
   { token: 'shadow-card', usage: 'Kartu diam' },
   { token: 'shadow-lift', usage: 'Kartu hover, popover' },
-  { token: 'shadow-cta', usage: 'Tombol utama (glow burgundy)' },
+  { token: 'shadow-cta', usage: 'Tombol utama (glow cokelat sangrai)' },
   { token: 'shadow-overlay', usage: 'Dialog dan sheet' },
 ];
 
@@ -384,7 +384,7 @@ export const BREAKPOINTS = [
 
 export const ACCESSIBILITY_RULES = [
   'Kontras teks minimal 4,5:1. Semua pasangan warna di halaman ini sudah dihitung dan dicatat.',
-  'Cincin fokus dua nada (krem + terakota) berlaku untuk semua elemen fokus, di latar terang maupun burgundy.',
+  'Cincin fokus dua nada (krem + terakota) berlaku untuk semua elemen fokus, di latar terang maupun cokelat sangrai.',
   'Target sentuh minimal 44px. Tombol kecil tetap memiliki area tekan yang lapang.',
   'Setiap input punya label yang terlihat, bukan hanya placeholder. Galat dihubungkan lewat aria-describedby.',
   'Status tidak pernah disampaikan lewat warna saja: selalu ada ikon atau teks pendamping.',
@@ -402,7 +402,7 @@ export const DO_DONT = [
     dont: 'Jangan menaruh teks putih di atas dusty rose atau saffron.',
   },
   {
-    do: 'Beri satu aksi utama burgundy per layar.',
+    do: 'Beri satu aksi utama cokelat sangrai per layar.',
     dont: 'Jangan menumpuk dua tombol primary berdampingan.',
   },
   {

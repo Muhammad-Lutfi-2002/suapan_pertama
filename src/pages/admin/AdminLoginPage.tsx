@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { BrandLogo } from '../../components/common/BrandLogo';
+import { BrandLockup } from '../../components/common/BrandLogo';
 
 export function AdminLoginPage() {
   const { loginAdmin } = useApp();
@@ -21,7 +21,9 @@ export function AdminLoginPage() {
     <div className="min-h-screen bg-[#F8F0E8] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 space-y-6">
         <div className="space-y-2">
-          <BrandLogo />
+          <span className="inline-flex rounded-2xl border border-line bg-canvas px-5 py-4">
+            <BrandLockup className="h-28 w-auto" />
+          </span>
           <h1 className="text-xl font-bold text-ink pt-2">
             Masuk Admin Dashboard
           </h1>

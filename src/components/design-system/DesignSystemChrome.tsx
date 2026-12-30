@@ -88,12 +88,14 @@ export function DsHero() {
                   merek
                 </p>
               </div>
-              <p className="mt-5 font-editorial text-3xl font-semibold leading-tight text-ink">
-                Suapan <span className="text-primary">Pertama</span>
+              <p className="mt-5 flex flex-col font-sans text-2xl font-semibold uppercase leading-none tracking-[0.18em] text-primary">
+                <span>Suapan</span>
+                <span className="mt-[0.3em]">Pertama</span>
               </p>
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                Segel burgundy dengan rantang tiga tingkat. Tanda yang sama muncul di favicon, header,
-                dan kemasan.
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                Mangkuk dan sendok dengan satu suapan pertama: cokelat sangrai sebagai badan huruf,
+                terakota pada suapan sebagai aksen. Tanda yang sama muncul di favicon, header, dan
+                kemasan.
               </p>
               <div className="mt-6 flex items-end justify-between gap-4 rounded-2xl bg-rose-soft/65 p-5">
                 <Rantang className="h-24 w-20 shrink-0" />

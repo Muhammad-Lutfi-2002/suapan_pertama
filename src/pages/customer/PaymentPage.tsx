@@ -193,7 +193,7 @@ export function PaymentPage() {
                         <rect x="48" y="28" width="16" height="8" fill="#33221C" />
                         <rect x="12" y="50" width="12" height="8" fill="#33221C" />
                         <rect x="32" y="50" width="16" height="8" fill="#33221C" />
-                        <rect x="56" y="48" width="12" height="12" fill="#6E2432" />
+                        <rect x="56" y="48" width="12" height="12" fill="#4A3729" />
                         <rect x="76" y="50" width="12" height="8" fill="#33221C" />
                         <rect x="96" y="50" width="14" height="8" fill="#33221C" />
                         <rect x="50" y="70" width="8" height="14" fill="#33221C" />

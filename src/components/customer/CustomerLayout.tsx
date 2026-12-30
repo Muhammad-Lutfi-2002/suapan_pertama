@@ -23,7 +23,7 @@ import {
   Minus,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { BrandLogo } from '../common/BrandLogo';
+import { BrandLogo, BrandLockup } from '../common/BrandLogo';
 import { FoodImage } from '../common/FoodImage';
 import { formatRupiah, formatShortDateID } from '../../utils/format';
 
@@ -78,14 +78,14 @@ export function CustomerLayout() {
 
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-line">
-        <div className="max-w-[1200px] mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4 md:gap-8">
-          {/* Zone 1: Brand Wordmark */}
-          <Link to="/" className="shrink-0" aria-label="Suapan Pertama Beranda">
+        <div className="max-w-[1200px] mx-auto px-4 md:px-6 h-16 flex items-center gap-3 md:gap-4">
+          {/* Zone 1: Brand Lockup */}
+          <Link to="/" className="shrink-0 rounded-lg" aria-label="Suapan Pertama Beranda">
             <BrandLogo />
           </Link>
 
           {/* Zone 2: 5 Clean Single-Line Nav Links */}
-          <nav className="hidden lg:flex items-center gap-7" aria-label="Navigasi utama">
+          <nav className="hidden lg:flex flex-1 items-center justify-center gap-6 xl:gap-8" aria-label="Navigasi utama">
             {navLinks.map((link) => (
               <NavLink
                 key={link.to}
@@ -105,12 +105,13 @@ export function CustomerLayout() {
           </nav>
 
           {/* Zone 3: Actions */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="ml-auto lg:ml-0 flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Cari menu"
-              className="p-2.5 rounded-full text-ink hover:bg-tint transition-colors"
+              aria-expanded={searchOpen}
+              className="grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-tint transition-colors"
             >
               <Search className="w-5 h-5" />
             </button>
@@ -119,26 +120,28 @@ export function CustomerLayout() {
               type="button"
               onClick={() => setMiniCartOpen(true)}
               aria-label="Buka keranjang belanja"
-              className="relative p-2.5 rounded-full text-ink hover:bg-tint transition-colors"
+              className="relative grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-tint transition-colors"
             >
               <ShoppingBag className="w-5 h-5" />
               {totalCartItems > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1 rounded-md bg-primary text-white text-[11px] font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -right-1 -top-1 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-white">
                   {totalCartItems}
                 </span>
               )}
             </button>
 
+            <span className="hidden sm:block mx-1 h-5 w-px bg-line" aria-hidden="true" />
+
             <Link
               to="/orders"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted hover:text-ink whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex h-10 items-center rounded-full px-3 text-xs font-semibold text-muted hover:bg-canvas hover:text-ink whitespace-nowrap shrink-0 transition-colors"
             >
               Pesanan Saya
             </Link>
 
             <Link
               to="/profile"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex h-10 items-center gap-1.5 px-4 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
             >
               <User className="w-3.5 h-3.5" />
               <span>{activeCustomer ? activeCustomer.name.split(' ')[0] : 'Masuk'}</span>
@@ -147,8 +150,9 @@ export function CustomerLayout() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Buka menu navigasi"
-              className="lg:hidden p-2.5 rounded-full text-ink hover:bg-tint"
+              aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden grid h-10 w-10 place-items-center rounded-full text-ink hover:bg-tint transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -226,17 +230,19 @@ export function CustomerLayout() {
       <footer className="bg-[#EDE3D2] border-t border-line pt-12 pb-24 lg:pb-12">
         <div className="max-w-[1200px] mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div>
-            <BrandLogo compact />
-            <p className="mt-3 text-sm text-muted leading-relaxed">
+            <Link
+              to="/"
+              aria-label="Suapan Pertama Beranda"
+              className="inline-flex rounded-2xl border border-line bg-canvas px-5 py-4 transition-colors hover:border-line-strong"
+            >
+              <BrandLockup className="h-28 w-auto" />
+            </Link>
+            <p className="mt-4 text-sm text-muted leading-relaxed">
               Masakan rumahan hangat dari dapur keluarga dengan bahan segar pilihan, dimasak setiap pagi dalam kuota terbatas.
             </p>
-            <div className="mt-4 flex items-center gap-3 text-xs font-medium text-muted">
-              <span>QRIS</span>
-              <span aria-hidden="true">·</span>
-              <span>Virtual Account</span>
-              <span aria-hidden="true">·</span>
-              <span>ShopeePay</span>
-            </div>
+            <p className="mt-4 text-xs font-medium leading-relaxed text-muted">
+              QRIS · Virtual Account · ShopeePay
+            </p>
           </div>
 
           <div>

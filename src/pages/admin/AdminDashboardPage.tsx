@@ -221,8 +221,8 @@ export function AdminDashboardPage() {
               <AreaChart data={WEEKLY_SALES_SERIES}>
                 <defs>
                   <linearGradient id="pinkRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6E2432" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#6E2432" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#4A3729" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#4A3729" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#DDD0BD" />
@@ -239,7 +239,7 @@ export function AdminDashboardPage() {
                   type="monotone"
                   dataKey="revenue"
                   name="Pendapatan"
-                  stroke="#6E2432"
+                  stroke="#4A3729"
                   strokeWidth={2.5}
                   fillOpacity={1}
                   fill="url(#pinkRev)"

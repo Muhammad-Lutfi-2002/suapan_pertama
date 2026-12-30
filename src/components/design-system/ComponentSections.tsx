@@ -213,11 +213,11 @@ export function ComponentsSection() {
             </Card>
             <Card tone="burgundy">
               <p className="text-[11px] font-bold uppercase tracking-wider text-rose-soft">
-                Burgundy
+                Cokelat sangrai
               </p>
               <p className="mt-1.5 text-sm font-bold text-white">Ajakan utama</p>
               <p className="mt-1 text-xs leading-relaxed text-rose-soft">
-                Satu per layar. Teks selalu terang di atas burgundy.
+                Satu per layar. Teks selalu terang di atas cokelat sangrai.
               </p>
             </Card>
           </div>
@@ -514,7 +514,7 @@ export function ComponentsSection() {
                 <li className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-leaf" aria-hidden="true" />
                   <span>
-                    <span className="font-semibold text-ink">Keranjang berisi:</span> bilah CTA burgundy
+                    <span className="font-semibold text-ink">Keranjang berisi:</span> bilah CTA cokelat sangrai
                     muncul di atas navigasi bawah pada beranda, menu, dan menu hari ini.
                   </span>
                 </li>
@@ -726,7 +726,7 @@ export function ComponentsSection() {
       >
         <p className="text-sm leading-relaxed text-muted">
           Dialog konfirmasi selalu menjelaskan akibat tindakan sebelum tombol bahaya. Tombol bahaya
-          memakai warna brick, bukan burgundy.
+          memakai warna brick, bukan cokelat sangrai.
         </p>
       </Dialog>
 
