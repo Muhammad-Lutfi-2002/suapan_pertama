@@ -1,9 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Product } from '../../types';
 import { ProductCard } from './ProductCard';
-import { gsap, prefersReducedMotion, ScrollTrigger } from '../../utils/gsapSetup';
 import { SectionHeading } from '../ui/SectionHeading';
 import { IconButton } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -33,157 +32,60 @@ export function HorizontalFoodShowcase({
   headerRightSlot,
   emptySlot,
 }: HorizontalFoodShowcaseProps) {
-  const generatedId = useId();
-  const resolvedHeadingId = headingId || (id ? `${id}-heading` : generatedId);
+  const resolvedHeadingId = headingId || (id ? `${id}-heading` : undefined);
 
-  const sectionRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const progressFillRef = useRef<HTMLDivElement>(null);
-  const stRef = useRef<ScrollTrigger | null>(null);
-
-  const [isPinnedMode, setIsPinnedMode] = useState(false);
   const [activeIndex, setActiveIndex] = useState(1);
   const [progressRatio, setProgressRatio] = useState(0);
+  const [isScrollable, setIsScrollable] = useState(false);
 
   const totalItems = products.length;
   const productKey = products.map((p) => p.id).join(',');
 
-  useLayoutEffect(() => {
-    const section = sectionRef.current;
+  const syncProgress = () => {
     const viewport = viewportRef.current;
-    const track = trackRef.current;
-    const progressEl = progressFillRef.current;
-
-    if (!section || !viewport || !track || totalItems === 0) {
-      setIsPinnedMode(false);
-      return;
-    }
-
-    const reduced = prefersReducedMotion();
-    const mm = gsap.matchMedia();
-
-    mm.add('(min-width: 1024px)', () => {
-      if (reduced) {
-        setIsPinnedMode(false);
-        return;
-      }
-
-      gsap.set(track, { x: 0 });
-      const getDist = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
-      const dist = getDist();
-
-      if (dist <= 24) {
-        setIsPinnedMode(false);
-        setProgressRatio(1);
-        if (progressEl) gsap.set(progressEl, { scaleX: 1 });
-        return;
-      }
-
-      setIsPinnedMode(true);
-      setActiveIndex(1);
-      setProgressRatio(0);
-      if (progressEl) gsap.set(progressEl, { scaleX: 0 });
-
-      // Scroll horizontal digerakkan oleh guliran vertikal halaman selama section menempel.
-      const tween = gsap.to(track, {
-        x: () => -getDist(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          pin: true,
-          pinSpacing: true,
-          scrub: 0.85,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          start: 'top 64px',
-          end: () => `+=${Math.max(360, getDist() + 140)}`,
-          onUpdate: (self) => {
-            const p = Math.min(1, Math.max(0, self.progress));
-            if (progressEl) {
-              progressEl.style.transform = `scaleX(${Math.max(0.08, p)})`;
-            }
-            setProgressRatio(p);
-            setActiveIndex(
-              Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1))
-            );
-          },
-        },
-      });
-
-      stRef.current = tween.scrollTrigger || null;
-
-      return () => {
-        stRef.current = null;
-      };
-    });
-
-    mm.add('(max-width: 1023px)', () => {
-      setIsPinnedMode(false);
-      stRef.current = null;
-      gsap.set(track, { clearProps: 'transform' });
-      if (progressEl) {
-        progressEl.style.transform = `scaleX(${Math.max(0.15, 1 / Math.max(1, totalItems))})`;
-      }
-    });
-
-    const ro = new ResizeObserver(() => {
-      ScrollTrigger.refresh();
-    });
-    ro.observe(viewport);
-
-    const refreshTimer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 150);
-
-    return () => {
-      window.clearTimeout(refreshTimer);
-      ro.disconnect();
-      mm.revert();
-      stRef.current = null;
-    };
-  }, [productKey, totalItems]);
-
-  const handleViewportScroll = () => {
-    if (isPinnedMode) return;
-    const viewport = viewportRef.current;
-    const progressEl = progressFillRef.current;
     if (!viewport) return;
-    const maxScroll = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
-    const p = Math.min(1, Math.max(0, viewport.scrollLeft / maxScroll));
-    setProgressRatio(p);
-    if (progressEl) {
-      progressEl.style.transform = `scaleX(${Math.max(0.12, p)})`;
-    }
+    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const ratio =
+      maxScroll > 0 ? Math.min(1, Math.max(0, viewport.scrollLeft / maxScroll)) : 1;
+    setIsScrollable(maxScroll > 1);
+    setProgressRatio(ratio);
     setActiveIndex(
-      Math.min(totalItems, Math.max(1, Math.round(p * (totalItems - 1)) + 1))
+      totalItems <= 1
+        ? 1
+        : Math.min(totalItems, Math.max(1, Math.round(ratio * (totalItems - 1)) + 1))
     );
   };
 
-  const handleStep = (direction: -1 | 1) => {
-    const stepFrac = 1 / Math.max(1, totalItems - 1);
-    if (isPinnedMode && stRef.current) {
-      const st = stRef.current;
-      const nextProgress = Math.min(1, Math.max(0, progressRatio + direction * stepFrac * 1.4));
-      const targetY = st.start + (st.end - st.start) * nextProgress;
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
-      return;
-    }
-
+  useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return;
-    const cardWidth = Math.min(320, viewport.clientWidth * 0.8);
-    viewport.scrollBy({ left: direction * cardWidth, behavior: 'smooth' });
+
+    viewport.scrollLeft = 0;
+    syncProgress();
+
+    const observer = new ResizeObserver(syncProgress);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [productKey, totalItems]);
+
+  const handleStep = (direction: -1 | 1) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    viewport.scrollBy({
+      left: direction * Math.max(240, viewport.clientWidth * 0.8),
+      behavior: 'smooth',
+    });
   };
 
   const bgClass = bgVariant === 'cream' ? 'bg-canvas' : 'bg-white';
+  const progressScale = isScrollable ? Math.max(0.08, progressRatio) : 1;
 
   return (
     <section
       id={id}
-      ref={sectionRef}
       aria-labelledby={resolvedHeadingId}
-      className={`${bgClass} relative overflow-x-clip py-8 lg:py-10`}
+      className={`${bgClass} relative overflow-x-clip py-12 md:py-16`}
     >
       <div className="container-page relative">
         <SectionHeading
@@ -208,17 +110,13 @@ export function HorizontalFoodShowcase({
           <>
             <div
               ref={viewportRef}
-              onScroll={handleViewportScroll}
+              onScroll={syncProgress}
               role="group"
               aria-label={`Daftar menu ${title}`}
-              tabIndex={isPinnedMode ? undefined : 0}
-              className={
-                isPinnedMode
-                  ? 'overflow-hidden pb-2'
-                  : 'no-scrollbar -mx-4 snap-x snap-mandatory overflow-x-auto scroll-smooth pb-3 px-4 md:mx-0 md:px-0'
-              }
+              tabIndex={0}
+              className="no-scrollbar -mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-1 md:mx-0 md:px-0"
             >
-              <div ref={trackRef} className="flex items-stretch gap-5 will-change-transform">
+              <div className="flex items-stretch gap-5">
                 {products.map((prod) => (
                   <div
                     key={prod.id}
@@ -238,7 +136,7 @@ export function HorizontalFoodShowcase({
                     size="icon"
                     label={`Geser ${title} ke kiri`}
                     onClick={() => handleStep(-1)}
-                    disabled={progressRatio <= 0.02}
+                    disabled={!isScrollable || progressRatio <= 0.02}
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </IconButton>
@@ -247,7 +145,7 @@ export function HorizontalFoodShowcase({
                     size="icon"
                     label={`Geser ${title} ke kanan`}
                     onClick={() => handleStep(1)}
-                    disabled={progressRatio >= 0.98}
+                    disabled={!isScrollable || progressRatio >= 0.98}
                   >
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </IconButton>
@@ -268,16 +166,13 @@ export function HorizontalFoodShowcase({
                   className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-pill bg-line/70"
                 >
                   <div
-                    ref={progressFillRef}
                     className="h-full w-full origin-left rounded-pill bg-primary will-change-transform"
-                    style={{
-                      transform: `scaleX(${Math.max(0.08, progressRatio)})`,
-                    }}
+                    style={{ transform: `scaleX(${progressScale})` }}
                   />
                 </div>
 
                 <span className="hidden whitespace-nowrap text-[11px] font-semibold text-muted lg:inline">
-                  {isPinnedMode ? 'Gulir untuk menjelajah' : 'Geser untuk menjelajah'}
+                  Geser untuk menjelajah
                 </span>
               </div>
             )}
