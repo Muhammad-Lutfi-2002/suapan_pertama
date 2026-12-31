@@ -87,7 +87,7 @@ export function ContactPage() {
               href={`https://wa.me/${content.contactWhatsapp}`}
               target="_blank"
               rel="noreferrer"
-              className="w-full py-2.5 rounded-full bg-leaf hover:bg-leaf-strong text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-leaf text-sm font-bold text-white transition-colors hover:bg-leaf-strong active:scale-[0.98]"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Chat WhatsApp Langsung</span>
@@ -134,7 +134,7 @@ export function ContactPage() {
             </div>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold inline-flex items-center gap-2"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-white transition-colors hover:bg-primary-hover active:scale-[0.98] max-sm:w-full"
             >
               <Send className="w-4 h-4" />
               <span>Kirim Pesan</span>

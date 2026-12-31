@@ -13,7 +13,7 @@
   --font-serif: "Newsreader", "Iowan Old Style", Georgia, serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --text-display: clamp(2.6rem, 1.9rem + 3.4vw, 4.5rem);
+  --text-display: clamp(2.25rem, 1.7rem + 3.2vw, 4.5rem);
   --text-display--line-height: 1.02;
   --text-display--letter-spacing: -0.022em;
   --text-title: clamp(2rem, 1.55rem + 1.7vw, 3.1rem);
@@ -71,6 +71,7 @@
   --color-warning: #D89A2C;
   --color-warning-soft: #FBF1D9;
   --color-brick: #B33A36;
+  --color-brick-soft: #FBE8E5;
   --color-error: #B33A36;
   --color-error-soft: #FBE8E5;
   --color-info: #3E6A8A;
@@ -114,6 +115,17 @@
   --animate-toast-in: toast-in 280ms var(--ease-out-soft) both;
   --animate-pop: pop 240ms var(--ease-spring) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-badge-pop: badge-pop 320ms var(--ease-spring) both;
+  --animate-check-draw: check-draw 460ms var(--ease-out-soft) both;
+  --animate-sheet-up: sheet-up 320ms var(--ease-out-soft) both;
+  --animate-sheet-left: sheet-left 320ms var(--ease-out-soft) both;
+  --animate-toast-progress: toast-progress linear both;
+}
+
+/* Tinggi bilah navigasi bawah + area aman, dipakai bilah CTA dan sheet */
+:root {
+  --bottom-nav-height: 4rem;
+  --bottom-nav-offset: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
 }
 
 @keyframes fade-up {
@@ -138,6 +150,27 @@
 }
 @keyframes skeleton-pulse {
   to { opacity: 0.45; }
+}
+@keyframes badge-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes sheet-left {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 @layer base {
@@ -339,19 +372,70 @@
   }
 }
 
-/* Bilah CTA yang menempel di ponsel */
+/* Bilah CTA yang menempel di ponsel: selalu duduk tepat di atas navigasi
+   bawah, di dalam area aman, dengan latar buram agar konten tetap terbaca. */
 @media (max-width: 1023px) {
   .cta-bar {
     position: fixed;
-    left: 0.75rem;
-    right: 0.75rem;
-    bottom: calc(4.5rem + env(safe-area-inset-bottom));
-    width: auto;
+    left: 0;
+    right: 0;
+    bottom: var(--bottom-nav-offset);
+    z-index: 35;
+    display: flex;
+    align-items: center;
     justify-content: center;
-    z-index: 30;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    background: color-mix(in srgb, var(--color-surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid var(--color-line);
+    box-shadow: 0 -12px 28px -20px rgba(46, 29, 24, 0.45);
+  }
+  .cta-bar > * {
+    min-height: 3rem;
+  }
+  /* Ruang bernapas agar konten terakhir tidak pernah tertutup bilah CTA */
+  body:has(.cta-bar) main {
+    padding-bottom: calc(var(--bottom-nav-offset) + 6.5rem);
   }
   body:has(.cta-bar) footer {
-    padding-bottom: 9rem;
+    padding-bottom: calc(var(--bottom-nav-offset) + 6.5rem);
+  }
+}
+
+/* Area sentuh minimum 44px untuk kontrol ikon kecil di layar sentuh */
+@media (pointer: coarse) {
+  .tap-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Tabel data di dalam wadah gulir tetap terbaca di ponsel: kolom tidak
+   dipaksa memeras teks, pengguna menggeser horizontal. */
+@media (max-width: 767px) {
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .overflow-x-auto > table {
+    min-width: 640px;
+  }
+}
+
+/* Target sentuh minimum untuk aksi utama & tombol ikon di panel admin
+   pada layar sentuh, tanpa mengubah tampilan desktop. */
+@media (max-width: 1023px) {
+  .admin-main button[class~="bg-primary"],
+  .admin-main a[class~="bg-primary"] {
+    min-height: 44px;
+  }
+  .overflow-x-auto table button,
+  .overflow-x-auto table a {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

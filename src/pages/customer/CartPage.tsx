@@ -15,6 +15,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { formatDateID, formatRupiah } from '../../utils/format';
 import { FoodImage } from '../../components/common/FoodImage';
+import { Button, ButtonLink } from '../../components/ui/Button';
 import { CartItem } from '../../types';
 
 export function CartPage() {
@@ -50,28 +51,22 @@ export function CartPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="bg-canvas min-h-[75vh] flex items-center justify-center px-4 py-12">
-        <div className="bg-white rounded-2xl border border-line max-w-md w-full p-8 text-center">
-          <Rantang className="w-24 h-28 mx-auto mb-4" />
+      <div className="flex min-h-[70vh] items-center justify-center bg-canvas px-4 py-10">
+        <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+          <Rantang className="mx-auto mb-4 h-28 w-24" />
           <h1 className="page-title">
             Keranjang Belanja Kosong
           </h1>
-          <p className="text-sm text-muted mt-2 mb-6 leading-relaxed">
+          <p className="mb-6 mt-2 text-sm leading-relaxed text-muted">
             Belum ada masakan rumahan yang dipilih. Yuk lihat Menu Hari Ini atau jelajahi katalog lengkap kami.
           </p>
-          <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <Link
-              to="/menu-hari-ini"
-              className="px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-colors"
-            >
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <ButtonLink to="/menu-hari-ini" size="lg">
               Lihat Menu Hari Ini
-            </Link>
-            <Link
-              to="/menu"
-              className="px-6 py-2.5 rounded-md border border-primary text-primary hover:bg-tint-soft text-sm font-semibold transition-colors"
-            >
+            </ButtonLink>
+            <ButtonLink to="/menu" size="lg" variant="secondary">
               Jelajahi Katalog
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </div>
@@ -79,8 +74,8 @@ export function CartPage() {
   }
 
   return (
-    <div className="bg-canvas min-h-screen py-8 md:py-10">
-      <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-6">
+    <div className="min-h-screen bg-canvas py-5 md:py-10">
+      <div className="mx-auto max-w-[1200px] space-y-5 px-4 md:space-y-6 md:px-6">
         <div>
           <h1 className="page-title">
             Keranjang Belanja
@@ -93,7 +88,7 @@ export function CartPage() {
         </div>
 
         <div className="space-y-8">
-          {groupedByDate.map(([serviceDate, dateItems]) => {
+          {groupedByDate.map(([serviceDate, dateItems], groupIndex) => {
             let groupSubtotal = 0;
             let hasStockIssue = false;
 
@@ -140,29 +135,29 @@ export function CartPage() {
                       return (
                         <div
                           key={ci.id}
-                          className={`p-5 ${issue ? 'bg-saffron-soft/60' : 'bg-white'}`}
+                          className={`p-4 sm:p-5 ${issue ? 'bg-saffron-soft/60' : 'bg-white'}`}
                         >
-                          <div className="flex gap-4">
+                          <div className="flex gap-3 sm:gap-4">
                             <FoodImage
                               src={prod.image}
                               alt={prod.name}
-                              className="w-24 h-20 rounded-xl object-cover shrink-0 border border-line"
+                              className="h-20 w-20 shrink-0 rounded-xl border border-line object-cover sm:w-24"
                             />
-                            <div className="flex-1 min-w-0">
+                            <div className="min-w-0 flex-1">
                               <div className="flex items-start justify-between gap-2">
                                 <Link
                                   to={`/menu/${prod.id}?date=${serviceDate}`}
-                                  className="text-base font-bold text-ink hover:text-primary"
+                                  className="text-[15px] font-bold leading-snug text-ink hover:text-primary sm:text-base"
                                 >
                                   {prod.name}
                                 </Link>
                                 <button
                                   type="button"
                                   onClick={() => removeFromCart(ci.id)}
-                                  aria-label={`Hapus ${prod.name}`}
-                                  className="text-muted hover:text-brick p-1"
+                                  aria-label={`Hapus ${prod.name} dari keranjang`}
+                                  className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-error-soft hover:text-brick"
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </button>
                               </div>
 
@@ -186,24 +181,27 @@ export function CartPage() {
                               <div className="mt-2">
                                 {editingNoteId === ci.id ? (
                                   <div className="flex gap-2">
+                                    <label htmlFor={`note-${ci.id}`} className="sr-only">
+                                      Catatan untuk {prod.name}
+                                    </label>
                                     <input
+                                      id={`note-${ci.id}`}
                                       type="text"
                                       maxLength={150}
                                       value={noteDraft}
                                       onChange={(e) => setNoteDraft(e.target.value)}
                                       placeholder="Catatan untuk dapur..."
-                                      className="flex-1 h-8 px-2.5 rounded-lg border border-line text-xs"
+                                      className="h-11 min-w-0 flex-1 rounded-xl border border-line px-3 text-sm"
                                     />
-                                    <button
-                                      type="button"
+                                    <Button
+                                      size="sm"
                                       onClick={() => {
                                         updateCartNote(ci.id, noteDraft);
                                         setEditingNoteId(null);
                                       }}
-                                      className="px-3 h-8 rounded-lg bg-primary text-white text-xs font-semibold"
                                     >
                                       Simpan
-                                    </button>
+                                    </Button>
                                   </div>
                                 ) : (
                                   <div className="flex items-center gap-2 text-xs text-muted">
@@ -219,7 +217,7 @@ export function CartPage() {
                                         setEditingNoteId(ci.id);
                                         setNoteDraft(ci.note);
                                       }}
-                                      className="text-primary font-semibold hover:underline"
+                                      className="-my-2 inline-flex min-h-11 items-center px-2 text-primary font-semibold hover:underline"
                                     >
                                       Ubah
                                     </button>
@@ -227,29 +225,31 @@ export function CartPage() {
                                 )}
                               </div>
 
-                              <div className="mt-3 flex items-center justify-between">
-                                <div className="inline-flex items-center border border-line rounded-full bg-canvas">
+                              <div className="mt-2 flex items-center justify-between gap-2">
+                                <div className="inline-flex items-center rounded-full border border-line bg-canvas">
                                   <button
                                     type="button"
                                     onClick={() => updateCartQty(ci.id, ci.quantity - 1)}
-                                    className="w-8 h-8 flex items-center justify-center text-ink hover:text-primary"
+                                    aria-label={`Kurangi jumlah ${prod.name}`}
+                                    className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:text-primary active:bg-primary-soft"
                                   >
-                                    <Minus className="w-3.5 h-3.5" />
+                                    <Minus className="h-4 w-4" aria-hidden="true" />
                                   </button>
-                                  <span className="px-3 text-sm font-bold tabular-nums">
+                                  <span className="min-w-6 text-center text-sm font-bold tabular-nums" aria-live="polite">
                                     {ci.quantity}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={() => updateCartQty(ci.id, ci.quantity + 1)}
                                     disabled={ci.quantity >= avail.available}
-                                    className="w-8 h-8 flex items-center justify-center text-ink hover:text-primary disabled:opacity-40"
+                                    aria-label={`Tambah jumlah ${prod.name}`}
+                                    className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors hover:text-primary active:bg-primary-soft disabled:opacity-40"
                                   >
-                                    <Plus className="w-3.5 h-3.5" />
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
                                   </button>
                                 </div>
 
-                                <span className="text-base font-extrabold text-ink tabular-nums">
+                                <span className="text-base font-extrabold tabular-nums text-ink">
                                   {formatRupiah(lineTotal)}
                                 </span>
                               </div>
@@ -274,7 +274,11 @@ export function CartPage() {
                         Kode Voucher Promo
                       </label>
                       <div className="flex gap-2">
+                        <label htmlFor="voucher-code" className="sr-only">
+                          Kode voucher promo
+                        </label>
                         <input
+                          id="voucher-code"
                           type="text"
                           value={voucherInput}
                           onChange={(e) => {
@@ -282,10 +286,11 @@ export function CartPage() {
                             setVoucherError('');
                           }}
                           placeholder="Contoh: HEMAT10"
-                          className="flex-1 h-10 px-3 rounded-xl border border-line text-sm font-mono"
+                          autoCapitalize="characters"
+                          className="h-12 min-w-0 flex-1 rounded-xl border border-line px-3 font-mono text-sm"
                         />
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
                           onClick={() => {
                             const res = validateVoucher(voucherInput, groupSubtotal);
                             if (!res.valid) {
@@ -296,13 +301,15 @@ export function CartPage() {
                               setVoucherError('');
                             }
                           }}
-                          className="px-4 h-10 rounded-xl bg-tint hover:bg-rose-soft text-ink text-xs font-bold transition-colors"
+                          className="px-4"
                         >
                           Terapkan
-                        </button>
+                        </Button>
                       </div>
                       {voucherError && (
-                        <p className="text-xs text-brick mt-1">{voucherError}</p>
+                        <p role="alert" className="mt-1.5 text-xs font-medium text-brick">
+                          {voucherError}
+                        </p>
                       )}
                       {appliedVoucher && voucherRes?.valid && (
                         <div className="mt-2 flex items-center justify-between text-xs text-leaf-strong font-semibold bg-leaf-soft px-3 py-1.5 rounded-lg">
@@ -342,7 +349,7 @@ export function CartPage() {
                                     setVoucherError(check.reason || '');
                                   }
                                 }}
-                                className="w-full text-left px-3 py-2 rounded-xl border border-line hover:border-primary bg-canvas/60 flex items-center justify-between gap-2"
+                                className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-line bg-canvas/60 px-3 py-2 text-left transition-colors hover:border-primary active:bg-tint-soft"
                               >
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
@@ -400,21 +407,29 @@ export function CartPage() {
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={hasStockIssue}
-                      onClick={() =>
-                        navigate(
-                          `/checkout?date=${serviceDate}${
-                            appliedVoucher ? `&voucher=${encodeURIComponent(appliedVoucher)}` : ''
-                          }`
-                        )
-                      }
-                      className="cta-bar w-full h-12 rounded-full bg-primary hover:bg-primary-hover disabled:bg-line disabled:text-muted disabled:cursor-not-allowed text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
-                    >
-                      <span>Lanjut Checkout</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+                    <div className={groupIndex === 0 ? 'cta-bar' : 'pt-1'}>
+                      <Button
+                        size="lg"
+                        fullWidth
+                        disabled={hasStockIssue}
+                        onClick={() =>
+                          navigate(
+                            `/checkout?date=${serviceDate}${
+                              appliedVoucher ? `&voucher=${encodeURIComponent(appliedVoucher)}` : ''
+                            }`
+                          )
+                        }
+                      >
+                        <span>Lanjut Checkout</span>
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                    {hasStockIssue && (
+                      <p role="alert" className="flex items-start gap-1.5 text-xs font-medium text-brick">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Sesuaikan jumlah atau hapus item yang stoknya tidak mencukupi untuk lanjut checkout.</span>
+                      </p>
+                    )}
                   </div>
 
                   {/* Alternative marketplace note */}
@@ -432,7 +447,7 @@ export function CartPage() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={() => trackMarketplaceClick('GOFOOD', 'cart')}
-                          className="flex-1 py-2 px-3 rounded-xl border border-line text-xs font-semibold text-center text-ink hover:border-primary inline-flex items-center justify-center gap-1"
+                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl border border-line px-3 text-xs font-semibold text-ink transition-colors hover:border-primary"
                         >
                           <span>GoFood</span>
                           <ExternalLink className="w-3 h-3" />
@@ -444,7 +459,7 @@ export function CartPage() {
                           target="_blank"
                           rel="noreferrer"
                           onClick={() => trackMarketplaceClick('SHOPEEFOOD', 'cart')}
-                          className="flex-1 py-2 px-3 rounded-xl border border-line text-xs font-semibold text-center text-ink hover:border-primary inline-flex items-center justify-center gap-1"
+                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl border border-line px-3 text-xs font-semibold text-ink transition-colors hover:border-primary"
                         >
                           <span>ShopeeFood</span>
                           <ExternalLink className="w-3 h-3" />

@@ -16,6 +16,7 @@ import { DAY3_DATE, TODAY_DATE, TOMORROW_DATE } from '../../data/mockData';
 import { formatDateID, formatRupiah, formatShortDateID } from '../../utils/format';
 import { FoodImage } from '../../components/common/FoodImage';
 import { ProductCard } from '../../components/customer/ProductCard';
+import { Button } from '../../components/ui/Button';
 
 const DATE_OPTIONS = [TODAY_DATE, TOMORROW_DATE, DAY3_DATE];
 
@@ -41,6 +42,7 @@ export function ProductDetailPage() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
+  const [justAdded, setJustAdded] = useState(false);
 
   if (!product) {
     return (
@@ -74,12 +76,19 @@ export function ProductDetailPage() {
     if (ok) {
       setNote('');
       setQuantity(1);
+      setJustAdded(true);
+      window.setTimeout(() => setJustAdded(false), 1600);
     }
   };
 
+  const handleBuyNow = () => {
+    const ok = addToCart(product.id, selectedDate, quantity, note);
+    if (ok) navigate('/cart');
+  };
+
   return (
-    <div className="bg-canvas min-h-screen py-8 md:py-10">
-      <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-10">
+    <div className="bg-canvas min-h-screen py-4 md:py-10">
+      <div className="mx-auto max-w-[1200px] space-y-6 px-4 md:space-y-10 md:px-6">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs font-medium text-muted">
           <Link to="/menu" className="inline-flex items-center gap-1 hover:text-primary">
@@ -93,7 +102,7 @@ export function ProductDetailPage() {
         </div>
 
         {/* Main Detail Split */}
-        <div className="bg-white rounded-2xl border border-line p-5 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="grid grid-cols-1 gap-5 rounded-2xl border border-line bg-white p-4 sm:p-5 md:gap-8 md:p-8 lg:grid-cols-12">
           {/* Gallery */}
           <div className="lg:col-span-6 space-y-3">
             <div className="aspect-[4/3] rounded-2xl overflow-hidden bg-tint border border-line">
@@ -110,7 +119,9 @@ export function ProductDetailPage() {
                     key={i}
                     type="button"
                     onClick={() => setSelectedImage(i)}
-                    className={`w-20 aspect-[4/3] rounded-xl overflow-hidden border-2 transition-colors ${
+                    aria-label={`Tampilkan foto ${i + 1}`}
+                    aria-pressed={selectedImage === i}
+                    className={`aspect-[4/3] w-20 overflow-hidden rounded-xl border-2 transition-colors ${
                       selectedImage === i ? 'border-primary' : 'border-line'
                     }`}
                   >
@@ -237,64 +248,114 @@ export function ProductDetailPage() {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Contoh: 1 porsi tanpa sambal, kuah dipisah..."
-                  className="w-full h-11 px-3.5 rounded-xl border border-line text-sm text-ink focus:outline-none focus:border-primary"
+                  className="h-12 w-full rounded-xl border border-line px-3.5 text-sm text-ink focus:border-primary focus:outline-none"
                 />
               </div>
 
               {/* Quantity & CTA */}
               {isSoldOut ? (
-                <div className="p-3.5 rounded-xl bg-brick-soft border border-brick/25 flex items-center gap-2.5 text-sm text-brick font-medium">
-                  <AlertCircle className="w-5 h-5 shrink-0" />
+                <div className="flex items-center gap-2.5 rounded-xl border border-brick/25 bg-error-soft p-3.5 text-sm font-medium text-brick">
+                  <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
                     Kuota untuk {formatDateID(selectedDate)} telah habis. Silakan pilih tanggal lain di atas.
                   </span>
                 </div>
               ) : (
-                <div className="cta-bar max-lg:bg-white max-lg:p-2 max-lg:rounded-xl max-lg:border max-lg:border-line max-lg:shadow-lg flex flex-row items-center gap-3 pt-1">
-                  <div className="inline-flex items-center justify-between border border-line rounded-md px-2 h-12 bg-canvas sm:w-36">
-                    <button
-                      type="button"
-                      onClick={() => setQuantity((q) => Math.max(product.minQty, q - 1))}
-                      aria-label="Kurangi jumlah"
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-white"
+                <>
+                  {/* Desktop: jumlah dan aksi utama sejajar */}
+                  <div className="hidden items-center gap-3 pt-1 lg:flex">
+                    <div className="inline-flex h-12 w-36 items-center justify-between rounded-full border border-line bg-canvas px-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(product.minQty, q - 1))}
+                        aria-label="Kurangi jumlah"
+                        className="grid h-10 w-10 place-items-center rounded-full text-ink transition-colors hover:bg-surface active:bg-sunken"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="text-base font-bold tabular-nums" aria-live="polite">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(avail.available, product.maxQty, q + 1))}
+                        aria-label="Tambah jumlah"
+                        className="grid h-10 w-10 place-items-center rounded-full text-ink transition-colors hover:bg-surface active:bg-sunken"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <Button
+                      size="lg"
+                      onClick={handleAddToCart}
+                      success={justAdded}
+                      className="min-w-0 flex-1 px-4"
                     >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="font-bold text-base tabular-nums">{quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setQuantity((q) => Math.min(avail.available, product.maxQty, q + 1))
-                      }
-                      aria-label="Tambah jumlah"
-                      className="w-9 h-9 rounded-full flex items-center justify-center text-ink hover:bg-white"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
+                      {!justAdded && <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
+                      <span className="truncate">
+                        {justAdded
+                          ? 'Ditambahkan ke keranjang'
+                          : `Tambah · ${formatRupiah(avail.effectivePrice * quantity)}`}
+                      </span>
+                    </Button>
+
+                    <Button size="lg" variant="secondary" onClick={handleBuyNow}>
+                      Beli Sekarang
+                    </Button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    className="flex-1 h-12 px-6 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    <span>
-                      Tambah ke Keranjang · {formatRupiah(avail.effectivePrice * quantity)}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const ok = addToCart(product.id, selectedDate, quantity, note);
-                      if (ok) navigate('/cart');
-                    }}
-                    className="h-12 px-5 rounded-md border border-primary text-primary hover:bg-tint-soft text-sm font-bold transition-colors whitespace-nowrap"
+                  {/* Mobile: satu aksi utama di bilah lengket, aksi sekunder di dalam halaman */}
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    fullWidth
+                    className="lg:hidden"
+                    onClick={handleBuyNow}
                   >
                     Beli Sekarang
-                  </button>
-                </div>
+                  </Button>
+
+                  <div className="cta-bar lg:hidden">
+                    <div className="inline-flex h-12 shrink-0 items-center justify-between rounded-full border border-line bg-canvas px-1">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(product.minQty, q - 1))}
+                        disabled={quantity <= product.minQty}
+                        aria-label="Kurangi jumlah"
+                        className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors active:bg-sunken disabled:opacity-40"
+                      >
+                        <Minus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <span className="min-w-6 text-center text-base font-bold tabular-nums" aria-live="polite">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(avail.available, product.maxQty, q + 1))}
+                        disabled={quantity >= Math.min(avail.available, product.maxQty)}
+                        aria-label="Tambah jumlah"
+                        className="grid h-11 w-11 place-items-center rounded-full text-ink transition-colors active:bg-sunken disabled:opacity-40"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <Button
+                      size="lg"
+                      onClick={handleAddToCart}
+                      success={justAdded}
+                      className="min-w-0 flex-1 px-4"
+                    >
+                      {!justAdded && <ShoppingBag className="h-4 w-4" aria-hidden="true" />}
+                      <span className="truncate">
+                        {justAdded
+                          ? 'Ditambahkan'
+                          : `Tambah · ${formatRupiah(avail.effectivePrice * quantity)}`}
+                      </span>
+                    </Button>
+                  </div>
+                </>
               )}
             </div>
           </div>

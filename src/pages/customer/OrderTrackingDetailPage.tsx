@@ -22,6 +22,7 @@ import {
 } from '../../utils/format';
 import { FoodImage } from '../../components/common/FoodImage';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
+import { Button, ButtonLink } from '../../components/ui/Button';
 
 export function OrderTrackingDetailPage() {
   const { id } = useParams();
@@ -74,41 +75,42 @@ export function OrderTrackingDetailPage() {
   };
 
   return (
-    <div className="bg-canvas min-h-screen py-8 md:py-10">
-      <div className="max-w-[1000px] mx-auto px-4 md:px-6 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="min-h-screen bg-canvas py-4 md:py-10">
+      <div className="mx-auto max-w-[1000px] space-y-4 px-4 md:space-y-6 md:px-6">
+        <div className="flex flex-col gap-2">
           <Link
             to="/orders"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-primary"
+            className="-mx-2 inline-flex min-h-11 items-center gap-1.5 self-start px-2 text-xs font-semibold text-muted hover:text-primary"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Kembali ke Pesanan Saya</span>
           </Link>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2">
             {order.status !== 'MENUNGGU_PEMBAYARAN' && order.status !== 'KEDALUWARSA' && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setInvoiceOpen(true)}
-                className="px-4 py-2 rounded-md border border-line bg-white text-xs font-bold text-ink hover:border-primary inline-flex items-center gap-1.5"
+                className="flex-1 sm:flex-none"
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Invoice Preview</span>
-              </button>
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Invoice</span>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={handleReorder}
-              className="px-4 py-2 rounded-md bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center gap-1.5"
+              className="flex-1 sm:flex-none"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Pesan Kembali</span>
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Status Header Card */}
-        <div className="bg-white rounded-2xl border border-line p-6 space-y-4">
+        <div className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-xs text-muted">
@@ -133,12 +135,9 @@ export function OrderTrackingDetailPage() {
                 <Clock className="w-4 h-4 text-primary" />
                 <span>Selesaikan pembayaran sebelum {formatDateTimeID(order.expiresAt)}</span>
               </div>
-              <Link
-                to={`/payment/${order.id}`}
-                className="px-4 py-2 rounded-md bg-primary text-white text-xs font-bold"
-              >
+              <ButtonLink to={`/payment/${order.id}`} size="sm" className="max-sm:w-full">
                 Lanjutkan Pembayaran
-              </Link>
+              </ButtonLink>
             </div>
           )}
 
@@ -203,12 +202,12 @@ export function OrderTrackingDetailPage() {
           )}
         </div>
 
-        <OrderProgress status={order.status} serviceType={order.serviceType} />
+        <OrderProgress status={order.status} serviceType={order.serviceType} compact />
 
         {/* Vertical Timeline & Items */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Timeline */}
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-line p-6 space-y-4">
+          <div className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-6 lg:col-span-5">
             <h2 className="text-base font-bold text-ink">Linimasa Proses Pesanan</h2>
             <ol className="space-y-4">
               {[...order.statusHistory].reverse().map((h, i) => (
@@ -238,16 +237,16 @@ export function OrderTrackingDetailPage() {
               ))}
             </ol>
 
-            <div className="pt-3 border-t border-line flex flex-col gap-2">
+            <div className="flex flex-col gap-2 border-t border-line pt-3">
               {canSelfCancel && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => setCancelOpen(true)}
-                  className="w-full py-2 rounded-full border border-brick/40 text-brick hover:bg-brick-soft text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  className="border-brick/40 text-brick hover:border-brick hover:bg-error-soft hover:text-brick"
                 >
-                  <XCircle className="w-3.5 h-3.5" />
+                  <XCircle className="h-4 w-4" aria-hidden="true" />
                   <span>Batalkan Pesanan</span>
-                </button>
+                </Button>
               )}
               <a
                 href={`https://wa.me/${content.contactWhatsapp}?text=${encodeURIComponent(
@@ -255,17 +254,17 @@ export function OrderTrackingDetailPage() {
                 )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full py-2 rounded-full border border-line text-ink hover:border-primary text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-pill border border-line px-4 text-sm font-semibold text-ink transition-colors hover:border-primary active:bg-tint-soft"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-leaf" />
+                <MessageCircle className="h-4 w-4 text-leaf" aria-hidden="true" />
                 <span>Hubungi Admin via WhatsApp</span>
               </a>
             </div>
           </div>
 
           {/* Items & Payment Breakdown */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="bg-white rounded-2xl border border-line p-6 space-y-4">
+          <div className="space-y-4 sm:space-y-5 lg:col-span-7">
+            <div className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-6">
               <h2 className="text-base font-bold text-ink">Detail Produk Pesanan</h2>
               <div className="divide-y divide-line">
                 {order.items.map((item) => (
@@ -333,7 +332,7 @@ export function OrderTrackingDetailPage() {
 
             {/* Review section when SELESAI (BR-21) */}
             {order.status === 'SELESAI' && (
-              <div className="bg-white rounded-2xl border border-line p-6 space-y-4">
+              <div className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-6">
                 <h2 className="text-base font-bold text-ink">Beri Ulasan &amp; Rating</h2>
                 {order.items.map((item) => {
                   const alreadyReviewed = reviews.find(
@@ -354,18 +353,20 @@ export function OrderTrackingDetailPage() {
                         </div>
                       ) : (
                         <>
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1" role="group" aria-label={`Beri rating untuk ${item.productNameSnapshot}`}>
                             {[1, 2, 3, 4, 5].map((star) => (
                               <button
                                 key={star}
                                 type="button"
+                                aria-label={`${star} bintang`}
+                                aria-pressed={star === currentRating}
                                 onClick={() =>
                                   setReviewRatings((prev) => ({ ...prev, [item.productId]: star }))
                                 }
-                                className="p-1"
+                                className="grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-tint active:bg-sunken"
                               >
                                 <Star
-                                  className={`w-5 h-5 ${
+                                  className={`h-6 w-6 ${
                                     star <= currentRating
                                       ? 'fill-saffron text-saffron'
                                       : 'text-line'
@@ -374,8 +375,12 @@ export function OrderTrackingDetailPage() {
                               </button>
                             ))}
                           </div>
+                          <label htmlFor={`review-${item.id}`} className="sr-only">
+                            Ulasan untuk {item.productNameSnapshot}
+                          </label>
                           <textarea
-                            rows={2}
+                            id={`review-${item.id}`}
+                            rows={3}
                             maxLength={500}
                             value={currentComment}
                             onChange={(e) =>
@@ -385,10 +390,11 @@ export function OrderTrackingDetailPage() {
                               }))
                             }
                             placeholder="Ceritakan rasa dan pengemasan hidangan ini..."
-                            className="w-full p-2.5 rounded-lg border border-line bg-white text-xs"
+                            className="w-full rounded-xl border border-line bg-white p-3 text-sm"
                           />
-                          <button
-                            type="button"
+                          <Button
+                            size="sm"
+                            fullWidth
                             onClick={() =>
                               submitReview(
                                 order.id,
@@ -397,10 +403,9 @@ export function OrderTrackingDetailPage() {
                                 currentComment || 'Masakan enak dan hangat!'
                               )
                             }
-                            className="px-4 py-1.5 rounded-md bg-primary text-white text-xs font-bold"
                           >
                             Kirim Ulasan
-                          </button>
+                          </Button>
                         </>
                       )}
                     </div>
@@ -434,21 +439,30 @@ export function OrderTrackingDetailPage() {
 
       {/* Invoice Preview Modal */}
       {invoiceOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/45 p-4">
-          <div className="bg-white rounded-2xl border border-line max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-start justify-between border-b border-line pb-4">
-              <div>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau invoice"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setInvoiceOpen(false);
+          }}
+        >
+          <div className="max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl border border-line bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div className="min-w-0">
                 <h3 className="font-editorial text-xl font-bold text-ink">
                   INVOICE — Suapan Pertama
                 </h3>
-                <p className="text-xs text-muted mt-0.5">{content.storeAddress}</p>
+                <p className="mt-0.5 text-xs text-muted">{content.storeAddress}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setInvoiceOpen(false)}
-                className="text-xs font-bold text-muted hover:text-ink"
+                aria-label="Tutup invoice"
+                className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-tint hover:text-ink"
               >
-                Tutup
+                <span className="text-xs font-bold">Tutup</span>
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
@@ -497,15 +511,14 @@ export function OrderTrackingDetailPage() {
                 Total: {formatRupiah(order.totalAmount)}
               </p>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="px-5 py-2 rounded-md bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
+            <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:justify-end">
+              <Button variant="secondary" onClick={() => setInvoiceOpen(false)} className="sm:hidden">
+                Tutup Invoice
+              </Button>
+              <Button onClick={() => window.print()}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
                 <span>Cetak / Simpan PDF</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

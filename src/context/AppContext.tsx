@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   Address,
   AuditLog,
@@ -47,16 +47,23 @@ import {
   TODAY_DATE,
 } from '../data/mockData';
 import {
+  formatRupiah,
   generateOrderNumber,
   generatePickupCode,
   ORDER_TRANSITIONS,
+  ORDER_STATUS_META,
 } from '../utils/format';
+import type {
+  AppNotification,
+  NotificationAudience,
+  NotificationTone,
+  NotifyInput,
+  PushPermissionState,
+  ShowToastOptions,
+  ToastMessage,
+} from '../types/notification';
 
-export interface ToastMessage {
-  id: string;
-  type: 'success' | 'error' | 'info' | 'warning';
-  message: string;
-}
+export type { AppNotification, NotifyInput, ShowToastOptions, ToastMessage } from '../types/notification';
 
 export interface ProductAvailability {
   available: number;
@@ -120,9 +127,66 @@ interface PersistedState {
   auditLogs: AuditLog[];
   marketplaceClicks: MarketplaceClick[];
   adminSession: AdminSession | null;
+  notifications: AppNotification[];
+  pushEnabled: boolean;
 }
 
 const STORAGE_KEY = 'suapan_pertama_frontend_v1';
+
+const ORDER_STATUS_NOTICES: Partial<
+  Record<OrderStatus, { tone: NotificationTone; title: string; message: string }>
+> = {
+  MENUNGGU_PEMBAYARAN: {
+    tone: 'info',
+    title: 'Menunggu pembayaran',
+    message: 'selesaikan pembayaran agar pesanan segera diproses dapur.',
+  },
+  PEMBAYARAN_BERHASIL: {
+    tone: 'success',
+    title: 'Pembayaran terverifikasi',
+    message: 'pembayaran sudah dikonfirmasi dan pesanan diteruskan ke dapur.',
+  },
+  DIKONFIRMASI: {
+    tone: 'info',
+    title: 'Pesanan dikonfirmasi',
+    message: 'dapur sudah menerima dan mengonfirmasi pesanan Anda.',
+  },
+  DIPROSES: {
+    tone: 'info',
+    title: 'Sedang dimasak',
+    message: 'pesanan Anda sedang disiapkan di dapur.',
+  },
+  SIAP_DIAMBIL: {
+    tone: 'success',
+    title: 'Siap diambil',
+    message: 'pesanan sudah matang dan siap diambil di dapur kami.',
+  },
+  DIKIRIM: {
+    tone: 'info',
+    title: 'Pesanan dalam pengiriman',
+    message: 'kurir sedang mengantar pesanan Anda.',
+  },
+  SELESAI: {
+    tone: 'success',
+    title: 'Pesanan selesai',
+    message: 'pesanan telah diterima. Terima kasih sudah memesan!',
+  },
+  DIBATALKAN: {
+    tone: 'warning',
+    title: 'Pesanan dibatalkan',
+    message: 'pesanan Anda telah dibatalkan.',
+  },
+  KEDALUWARSA: {
+    tone: 'warning',
+    title: 'Pesanan kedaluwarsa',
+    message: 'batas waktu pembayaran telah lewat.',
+  },
+  TIDAK_DIAMBIL: {
+    tone: 'warning',
+    title: 'Pesanan tidak diambil',
+    message: 'pesanan tidak diambil sesuai jadwal.',
+  },
+};
 
 const defaultState: PersistedState = {
   categories: INITIAL_CATEGORIES,
@@ -159,6 +223,8 @@ const defaultState: PersistedState = {
     name: 'Ibu Ratna (Owner)',
     role: 'OWNER',
   },
+  notifications: [],
+  pushEnabled: false,
 };
 
 function loadInitialState(): PersistedState {
@@ -175,9 +241,20 @@ function loadInitialState(): PersistedState {
 interface AppContextValue extends PersistedState {
   activeCustomer: Customer | null;
   toasts: ToastMessage[];
-  showToast: (message: string, type?: ToastMessage['type']) => void;
+  showToast: (message: string, type?: ToastMessage['type'], options?: ShowToastOptions) => string;
   dismissToast: (id: string) => void;
   resetDemoData: () => void;
+
+  // Notifications
+  notifications: AppNotification[];
+  notify: (input: NotifyInput) => AppNotification;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: (audience: NotificationAudience) => void;
+  clearReadNotifications: (audience: NotificationAudience) => void;
+  pushPermission: PushPermissionState;
+  pushEnabled: boolean;
+  enablePushNotifications: () => Promise<boolean>;
+  disablePushNotifications: () => void;
 
   // Helpers
   getProductAvailability: (productId: string, serviceDate: string) => ProductAvailability;
@@ -257,6 +334,15 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(loadInitialState);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimers = useRef<Map<string, number>>(new Map());
+  const stateRef = useRef(state);
+  const [pushPermission, setPushPermission] = useState<PushPermissionState>(() =>
+    typeof Notification === 'undefined' ? 'unsupported' : (Notification.permission as PushPermissionState)
+  );
+
+  useEffect(() => {
+    stateRef.current = state;
+  });
 
   useEffect(() => {
     try {
@@ -266,17 +352,178 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state]);
 
-  const showToast = (message: string, type: ToastMessage['type'] = 'success') => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [...prev, { id, type, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3800);
-  };
+  useEffect(() => {
+    if (typeof Notification === 'undefined') return;
+    const sync = () => setPushPermission(Notification.permission as PushPermissionState);
+    sync();
+    window.addEventListener('focus', sync);
+    return () => window.removeEventListener('focus', sync);
+  }, []);
 
-  const dismissToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  useEffect(
+    () => () => {
+      toastTimers.current.forEach((timer) => window.clearTimeout(timer));
+      toastTimers.current.clear();
+    },
+    []
+  );
+
+  const clearToastTimer = useCallback((id: string) => {
+    const timer = toastTimers.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimers.current.delete(id);
+    }
+  }, []);
+
+  const scheduleToastDismiss = useCallback(
+    (id: string, duration: number) => {
+      clearToastTimer(id);
+      if (duration <= 0) return;
+      const timer = window.setTimeout(() => {
+        toastTimers.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, duration);
+      toastTimers.current.set(id, timer);
+    },
+    [clearToastTimer]
+  );
+
+  const dismissToast = useCallback(
+    (id: string) => {
+      clearToastTimer(id);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    },
+    [clearToastTimer]
+  );
+
+  // Toast identik dalam waktu berdekatan tidak menumpuk: id yang sama menimpa
+  // toast lama dan mengatur ulang waktunya. Maksimal tiga toast aktif.
+  const showToast = useCallback(
+    (message: string, type: ToastMessage['type'] = 'success', options: ShowToastOptions = {}) => {
+      const id = options.dedupeKey ?? `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const duration = options.duration ?? (type === 'loading' ? 0 : type === 'error' ? 5200 : 4200);
+      const next: ToastMessage = {
+        id,
+        type,
+        title: options.title,
+        message,
+        action: options.action,
+        duration,
+      };
+      setToasts((prev) => [...prev.filter((t) => t.id !== id), next].slice(-3));
+      scheduleToastDismiss(id, duration);
+      return id;
+    },
+    [scheduleToastDismiss]
+  );
+
+  const pushNotificationOut = useCallback((notification: AppNotification) => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    if (!stateRef.current.pushEnabled) return;
+    if (document.visibilityState === 'visible') return;
+    try {
+      new Notification(notification.title, {
+        body: notification.message,
+        tag: notification.id,
+        icon: '/favicon.png',
+      });
+    } catch {
+      // Sebagian browser menolak konstruktor Notification; toast di dalam aplikasi tetap tampil.
+    }
+  }, []);
+
+  const notify = useCallback(
+    (input: NotifyInput) => {
+      const notification: AppNotification = {
+        id: `ntf-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        audience: input.audience ?? 'customer',
+        category: input.category,
+        tone: input.tone,
+        title: input.title,
+        message: input.message,
+        createdAt: new Date().toISOString(),
+        readAt: null,
+        link: input.link,
+        linkLabel: input.linkLabel,
+      };
+      setState((prev) => ({
+        ...prev,
+        notifications: [notification, ...prev.notifications].slice(0, 80),
+      }));
+      if (input.toast !== false) {
+        showToast(notification.message, notification.tone, {
+          title: notification.title,
+          dedupeKey: `notify|${notification.category}|${notification.title}|${notification.message}`,
+          action: notification.link
+            ? { label: notification.linkLabel ?? 'Lihat', to: notification.link }
+            : undefined,
+          duration: notification.tone === 'error' ? 5600 : 4600,
+        });
+      }
+      pushNotificationOut(notification);
+      return notification;
+    },
+    [pushNotificationOut, showToast]
+  );
+
+  const markNotificationRead = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.id === id && !n.readAt ? { ...n, readAt: new Date().toISOString() } : n
+      ),
+    }));
+  }, []);
+
+  const markAllNotificationsRead = useCallback((audience: NotificationAudience) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        n.audience === audience && !n.readAt ? { ...n, readAt: now } : n
+      ),
+    }));
+  }, []);
+
+  const clearReadNotifications = useCallback((audience: NotificationAudience) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.filter((n) => n.audience !== audience || !n.readAt),
+    }));
+  }, []);
+
+  const enablePushNotifications = useCallback(async () => {
+    if (typeof Notification === 'undefined') {
+      setPushPermission('unsupported');
+      return false;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      setPushPermission(permission as PushPermissionState);
+      if (permission === 'granted') {
+        setState((prev) => ({ ...prev, pushEnabled: true }));
+        showToast('Kabar pesanan penting akan muncul di perangkat Anda.', 'success', {
+          title: 'Notifikasi browser aktif',
+        });
+        return true;
+      }
+      showToast(
+        'Izin notifikasi browser tidak diberikan. Notifikasi tetap tersedia di pusat notifikasi.',
+        'warning',
+        { title: 'Notifikasi browser belum aktif' }
+      );
+      return false;
+    } catch {
+      showToast('Browser tidak dapat meminta izin notifikasi saat ini.', 'warning');
+      return false;
+    }
+  }, [showToast]);
+
+  const disablePushNotifications = useCallback(() => {
+    setState((prev) => ({ ...prev, pushEnabled: false }));
+    showToast('Notifikasi browser dinonaktifkan.', 'info', { title: 'Push dimatikan' });
+  }, [showToast]);
 
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
@@ -489,7 +736,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     });
 
-    showToast(`${prod.name} ditambahkan ke keranjang.`, 'success');
+    showToast(`${prod.name} ditambahkan ke keranjang.`, 'success', {
+      title: 'Masuk keranjang',
+      dedupeKey: `cart-add-${productId}`,
+      action: { label: 'Lihat keranjang', to: '/cart' },
+    });
     return true;
   };
 
@@ -525,10 +776,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeFromCart = (cartItemId: string) => {
+    const target = state.cart.find((c) => c.id === cartItemId);
+    const targetName = target ? state.products.find((p) => p.id === target.productId)?.name : undefined;
     setState((prev) => ({
       ...prev,
       cart: prev.cart.filter((c) => c.id !== cartItemId),
     }));
+    showToast(targetName ? `${targetName} dihapus dari keranjang.` : 'Item dihapus dari keranjang.', 'info', {
+      title: 'Keranjang diperbarui',
+    });
   };
 
   const clearCartByDate = (serviceDate?: string) => {
@@ -810,6 +1066,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     });
 
+    if (isZeroTotal) {
+      notify({
+        category: 'order',
+        tone: 'success',
+        title: 'Pesanan terkonfirmasi',
+        message: `Pesanan ${orderNumber} langsung terkonfirmasi tanpa pembayaran.`,
+        link: `/orders/${orderId}`,
+        linkLabel: 'Lacak pesanan',
+      });
+    } else {
+      notify({
+        category: 'order',
+        tone: 'info',
+        title: 'Pesanan berhasil dibuat',
+        message: `Selesaikan pembayaran untuk pesanan ${orderNumber} sebelum batas waktu.`,
+        link: `/payment/${orderId}`,
+        linkLabel: 'Lanjut bayar',
+      });
+    }
+
+    notify({
+      audience: 'admin',
+      category: 'order',
+      tone: 'info',
+      title: 'Pesanan baru masuk',
+      message: `${orderNumber} dari ${payload.customerName} (${formatRupiah(grandTotal)}).`,
+      link: '/admin/orders',
+      linkLabel: 'Kelola pesanan',
+      toast: false,
+    });
+
     return { ok: true, order: newOrder };
   };
 
@@ -956,12 +1243,46 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     });
 
+    const paidOrder = state.orders.find((o) => o.id === orderId);
     if (result === 'BERHASIL') {
-      showToast('Simulasi pembayaran berhasil! Pesanan diteruskan ke dapur.', 'success');
+      notify({
+        category: 'payment',
+        tone: 'success',
+        title: 'Pembayaran terverifikasi',
+        message: `Pembayaran ${paidOrder?.orderNumber ?? ''} berhasil dikonfirmasi. Pesanan diteruskan ke dapur.`,
+        link: `/orders/${orderId}`,
+        linkLabel: 'Lacak pesanan',
+      });
+      if (paidOrder) {
+        notify({
+          audience: 'admin',
+          category: 'payment',
+          tone: 'success',
+          title: 'Pembayaran terverifikasi',
+          message: `${paidOrder.orderNumber} • ${paidOrder.customerName} siap diproses dapur.`,
+          link: '/admin/orders',
+          linkLabel: 'Kelola pesanan',
+          toast: false,
+        });
+      }
     } else if (result === 'GAGAL') {
-      showToast('Simulasi pembayaran gagal. Anda dapat mencoba lagi atau mengganti metode.', 'error');
+      notify({
+        category: 'payment',
+        tone: 'error',
+        title: 'Pembayaran gagal',
+        message: 'Anda dapat mencoba lagi atau mengganti metode pembayaran.',
+        link: `/payment/${orderId}`,
+        linkLabel: 'Coba lagi',
+      });
     } else {
-      showToast('Simulasi pembayaran kedaluwarsa. Stok pesanan telah dilepas kembali.', 'warning');
+      notify({
+        category: 'payment',
+        tone: 'warning',
+        title: 'Pembayaran kedaluwarsa',
+        message: 'Batas waktu pembayaran habis dan stok pesanan telah dilepas kembali.',
+        link: `/orders/${orderId}`,
+        linkLabel: 'Lihat pesanan',
+      });
     }
   };
 
@@ -1004,7 +1325,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         payments: [newPay, ...cancelledOld],
       };
     });
-    showToast(`Metode pembayaran diganti ke ${channel}.`, 'info');
+    showToast(`Metode pembayaran diganti ke ${channel}.`, 'info', {
+      title: 'Metode pembayaran diperbarui',
+      dedupeKey: `payment-method-${orderId}-${channel}`,
+    });
   };
 
   const updateOrderStatus = (
@@ -1145,7 +1469,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     });
 
-    showToast(`Status pesanan ${order.orderNumber} diperbarui menjadi ${nextStatus}.`, 'success');
+    showToast(`Status pesanan ${order.orderNumber} diperbarui.`, 'success', {
+      title: 'Status pesanan disimpan',
+      dedupeKey: `order-status-${orderId}-${nextStatus}`,
+      action: { label: 'Lihat pesanan', to: `/orders/${order.id}` },
+    });
+    const notice = ORDER_STATUS_NOTICES[nextStatus];
+    if (notice) {
+      notify({
+        audience: 'customer',
+        category: 'order',
+        tone: notice.tone,
+        title: notice.title,
+        message: `Pesanan ${order.orderNumber}: ${notice.message}`,
+        link: `/orders/${order.id}`,
+        linkLabel: 'Lacak pesanan',
+        toast: false,
+      });
+      notify({
+        audience: 'admin',
+        category: 'order',
+        tone: notice.tone,
+        title: `Status pesanan → ${ORDER_STATUS_META[nextStatus].label}`,
+        message: `${order.orderNumber} (${order.customerName})${reason ? ` • ${reason}` : ''}`,
+        link: '/admin/orders',
+        linkLabel: 'Lihat pesanan',
+        toast: false,
+      });
+    }
     return true;
   };
 
@@ -1252,7 +1603,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         c.id === prev.activeCustomerId ? { ...c, name, phoneWa, email } : c
       ),
     }));
-    showToast('Profil berhasil diperbarui.', 'success');
+    notify({
+      category: 'account',
+      tone: 'success',
+      title: 'Profil diperbarui',
+      message: 'Nama, nomor WhatsApp, atau email akun Anda berhasil disimpan.',
+      link: '/profile',
+      linkLabel: 'Buka akun',
+    });
   };
 
   const saveCustomerAddress = (addr: Omit<Address, 'id'> & { id?: string }) => {
@@ -1276,7 +1634,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ...c, addresses: nextAddrs };
       }),
     }));
-    showToast('Alamat tersimpan berhasil diperbarui.', 'success');
+    notify({
+      category: 'account',
+      tone: 'success',
+      title: 'Alamat tersimpan',
+      message: 'Alamat pengiriman Anda berhasil diperbarui.',
+      link: '/profile',
+      linkLabel: 'Kelola alamat',
+    });
   };
 
   const deleteCustomerAddress = (addrId: string) => {
@@ -1288,7 +1653,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           : c
       ),
     }));
-    showToast('Alamat dihapus.', 'info');
+    showToast('Alamat dihapus.', 'info', { title: 'Alamat dihapus' });
   };
 
   const trackMarketplaceClick = (platform: 'SHOPEEFOOD' | 'GOFOOD', sourcePage: string) => {
@@ -1364,7 +1729,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         auditLogs: appendAudit(prev, 'Menu', 'Tambah Menu', saved.name),
       };
     });
-    showToast('Data menu berhasil disimpan.', 'success');
+    showToast('Data menu berhasil disimpan.', 'success', { title: 'Menu tersimpan' });
+    notify({
+      audience: 'admin',
+      category: 'system',
+      tone: 'success',
+      title: product.id ? 'Menu diperbarui' : 'Menu baru ditambahkan',
+      message: `${saved.name} berhasil ${product.id ? 'diperbarui' : 'ditambahkan'} di katalog.`,
+      link: '/admin/products',
+      linkLabel: 'Lihat katalog',
+      toast: false,
+    });
     return saved;
   };
 
@@ -1379,7 +1754,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         auditLogs: appendAudit(prev, 'Menu', 'Arsipkan Menu', target?.name || productId),
       };
     });
-    showToast('Menu diarsipkan (data pesanan lama tetap utuh).', 'info');
+    showToast('Menu diarsipkan (data pesanan lama tetap utuh).', 'info', { title: 'Menu diarsipkan' });
+    notify({
+      audience: 'admin',
+      category: 'system',
+      tone: 'warning',
+      title: 'Menu diarsipkan',
+      message: 'Menu dinonaktifkan dari katalog; riwayat pesanan lama tetap utuh.',
+      link: '/admin/products',
+      linkLabel: 'Buka menu',
+      toast: false,
+    });
   };
 
   const saveCategory = (cat: Omit<Category, 'id'> & { id?: string }) => {
@@ -1464,7 +1849,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       };
     });
-    showToast('Menu harian berhasil disimpan.', 'success');
+    showToast('Menu harian berhasil disimpan.', 'success', { title: 'Menu harian tersimpan' });
+    notify({
+      audience: 'admin',
+      category: 'system',
+      tone: 'success',
+      title: 'Menu harian diperbarui',
+      message: `Jadwal dan kuota menu tanggal ${entry.menuDate} sudah tersimpan.`,
+      link: '/admin/today-menu',
+      linkLabel: 'Lihat menu harian',
+      toast: false,
+    });
   };
 
   const copyDailyMenus = (fromDate: string, toDate: string): number => {
@@ -1595,7 +1990,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       };
     });
-    showToast('Penyesuaian stok berhasil dicatat.', 'success');
+    showToast('Penyesuaian stok berhasil dicatat.', 'success', { title: 'Stok disesuaikan' });
+    const adjustedProduct = state.products.find((p) => p.id === productId);
+    notify({
+      audience: 'admin',
+      category: 'system',
+      tone: 'info',
+      title: 'Penyesuaian stok dicatat',
+      message: `${adjustedProduct?.name ?? 'Menu'}: ${delta >= 0 ? '+' : ''}${delta} porsi untuk ${serviceDate}.`,
+      link: '/admin/inventory',
+      linkLabel: 'Buka inventori',
+      toast: false,
+    });
     return true;
   };
 
@@ -1637,7 +2043,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         `${payload.courierName} (Ref: ${payload.providerBookingRef})`
       ),
     }));
-    showToast('Kurir berhasil ditugaskan.', 'success');
+    showToast('Kurir berhasil ditugaskan.', 'success', { title: 'Kurir ditugaskan' });
+    const assignedDelivery = state.deliveries.find((d) => d.id === deliveryId);
+    if (assignedDelivery) {
+      notify({
+        audience: 'customer',
+        category: 'order',
+        tone: 'info',
+        title: 'Kurir ditugaskan',
+        message: `Pesanan ${assignedDelivery.orderNumber}: ${payload.courierName} akan mengantar pesanan Anda.`,
+        link: `/orders/${assignedDelivery.orderId}`,
+        linkLabel: 'Lacak pesanan',
+        toast: false,
+      });
+    }
   };
 
   const updateDeliveryStatus = (deliveryId: string, status: DeliveryStatus, note?: string) => {
@@ -1690,7 +2109,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ),
       };
     });
-    showToast(`Status pengiriman diperbarui menjadi ${status}.`, 'success');
+    showToast(`Status pengiriman diperbarui menjadi ${status}.`, 'success', {
+      title: 'Status pengiriman disimpan',
+    });
+    const deliveryNotices: Partial<
+      Record<DeliveryStatus, { tone: NotificationTone; title: string; message: string }>
+    > = {
+      ON_DELIVERY: { tone: 'info', title: 'Pesanan dalam perjalanan', message: 'kurir sedang membawa pesanan Anda.' },
+      DELIVERED: { tone: 'success', title: 'Pesanan telah sampai', message: 'pesanan sudah diterima. Selamat menikmati!' },
+      FAILED: { tone: 'error', title: 'Pengiriman gagal', message: 'kurir tidak dapat mengantar pesanan. Tim kami akan menghubungi Anda.' },
+      RETURNED: { tone: 'warning', title: 'Pesanan dikembalikan', message: 'pesanan dikembalikan ke dapur.' },
+      CANCELLED: { tone: 'warning', title: 'Pengiriman dibatalkan', message: 'pengiriman pesanan ini dibatalkan.' },
+    };
+    const deliveryNotice = deliveryNotices[status];
+    if (deliveryNotice) {
+      notify({
+        audience: 'customer',
+        category: 'order',
+        tone: deliveryNotice.tone,
+        title: deliveryNotice.title,
+        message: `Pesanan ${delivery.orderNumber}: ${note?.trim() || deliveryNotice.message}`,
+        link: `/orders/${delivery.orderId}`,
+        linkLabel: 'Lacak pesanan',
+        toast: false,
+      });
+    }
   };
 
   const updateDeliveryMethodConfig = (
@@ -1737,7 +2180,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         : [...prev.vouchers, { ...voucher, id: `voc-${Date.now()}`, usedCount: 0 }],
       auditLogs: appendAudit(prev, 'Promosi', 'Simpan Voucher', voucher.code),
     }));
-    showToast(`Voucher ${voucher.code} disimpan.`, 'success');
+    showToast(`Voucher ${voucher.code} disimpan.`, 'success', { title: 'Voucher tersimpan' });
+    notify({
+      audience: 'admin',
+      category: 'system',
+      tone: 'success',
+      title: voucher.id ? 'Voucher diperbarui' : 'Voucher baru dibuat',
+      message: `Kode ${voucher.code} siap dipakai pelanggan.`,
+      link: '/admin/promotions',
+      linkLabel: 'Lihat promosi',
+      toast: false,
+    });
   };
 
   const toggleVoucherActive = (voucherId: string) => {
@@ -1806,7 +2259,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       settings: { ...prev.settings, ...patch },
       auditLogs: appendAudit(prev, 'Settings', 'Update Pengaturan', Object.keys(patch).join(', ')),
     }));
-    showToast('Pengaturan toko berhasil disimpan.', 'success');
+    showToast('Pengaturan toko berhasil disimpan.', 'success', { title: 'Pengaturan tersimpan' });
+    notify({
+      audience: 'admin',
+      category: 'system',
+      tone: 'success',
+      title: 'Pengaturan toko diperbarui',
+      message: `Perubahan diterapkan: ${Object.keys(patch).join(', ')}.`,
+      link: '/admin/settings',
+      linkLabel: 'Buka pengaturan',
+      toast: false,
+    });
   };
 
   const processPaymentException = (
@@ -1821,7 +2284,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ),
       auditLogs: appendAudit(prev, 'Payment', 'Proses Pengecualian', `${paymentId} -> ${status}`),
     }));
-    showToast('Status transaksi pembayaran diperbarui.', 'success');
+    showToast('Status transaksi pembayaran diperbarui.', 'success', { title: 'Transaksi diperbarui' });
+    const payment = state.payments.find((p) => p.id === paymentId);
+    if (payment) {
+      const paymentCopy: Partial<
+        Record<Payment['status'], { tone: NotificationTone; title: string; message: string }>
+      > = {
+        BERHASIL: { tone: 'success', title: 'Pembayaran terverifikasi', message: 'pembayaran Anda sudah terkonfirmasi.' },
+        GAGAL: { tone: 'error', title: 'Pembayaran gagal', message: 'pembayaran Anda gagal diproses.' },
+        DIBATALKAN: { tone: 'info', title: 'Pembayaran dibatalkan', message: 'transaksi pembayaran dibatalkan.' },
+        MISMATCH: { tone: 'warning', title: 'Pembayaran perlu ditinjau', message: 'nominal pembayaran tidak sesuai dan sedang ditinjau tim kami.' },
+        REFUND_REQUIRED: { tone: 'warning', title: 'Refund diperlukan', message: 'tim kami akan memproses pengembalian dana Anda.' },
+        REFUNDED: { tone: 'success', title: 'Refund selesai', message: 'dana telah dikembalikan ke Anda.' },
+        KEDALUWARSA: { tone: 'warning', title: 'Pembayaran kedaluwarsa', message: 'batas waktu pembayaran telah lewat.' },
+      };
+      const copy = paymentCopy[status];
+      if (copy) {
+        notify({
+          audience: 'customer',
+          category: 'payment',
+          tone: copy.tone,
+          title: copy.title,
+          message: `Pesanan ${payment.orderNumber}: ${note.trim() || copy.message}`,
+          link: `/orders/${payment.orderId}`,
+          linkLabel: 'Lihat pesanan',
+          toast: false,
+        });
+      }
+    }
   };
 
   const activeCustomer =
@@ -1835,6 +2325,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toasts,
         showToast,
         dismissToast,
+        notify,
+        markNotificationRead,
+        markAllNotificationsRead,
+        clearReadNotifications,
+        pushPermission,
+        enablePushNotifications,
+        disablePushNotifications,
         resetDemoData,
         getProductAvailability,
         validateVoucher,

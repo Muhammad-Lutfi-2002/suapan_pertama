@@ -197,7 +197,7 @@ export function Dialog({
                   type="button"
                   onClick={() => onCloseRef.current()}
                   aria-label="Tutup dialog"
-                  className="-m-1.5 shrink-0 rounded-full p-2 text-muted transition-colors duration-150 hover:bg-tint hover:text-ink"
+                  className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition-colors duration-150 hover:bg-tint hover:text-ink"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>

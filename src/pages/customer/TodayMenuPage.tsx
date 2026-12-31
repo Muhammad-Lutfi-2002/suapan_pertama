@@ -82,16 +82,17 @@ export function TodayMenuPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
             {DATES.map((d, idx) => (
               <button
                 key={d}
                 type="button"
+                aria-pressed={selectedDate === d}
                 onClick={() => setSelectedDate(d)}
-                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-xs font-bold transition-colors active:scale-[0.97] ${
                   selectedDate === d
                     ? 'bg-primary text-white'
-                    : 'bg-canvas text-ink border border-line hover:border-primary'
+                    : 'border border-line bg-canvas text-ink hover:border-primary'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />

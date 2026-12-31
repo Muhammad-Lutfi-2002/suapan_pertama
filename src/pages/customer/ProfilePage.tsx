@@ -17,6 +17,7 @@ import {
   normalizeWhatsapp,
   ORDER_STATUS_META,
 } from '../../utils/format';
+import { Button, ButtonLink } from '../../components/ui/Button';
 
 export function ProfilePage() {
   const {
@@ -52,22 +53,24 @@ export function ProfilePage() {
 
   if (!activeCustomer) {
     return (
-      <div className="bg-canvas min-h-[80vh] py-12 px-4 flex items-center justify-center">
-        <div className="bg-white rounded-2xl border border-line max-w-md w-full p-6 md:p-8 space-y-6">
+      <div className="flex min-h-[75vh] items-center justify-center bg-canvas px-4 py-8">
+        <div className="w-full max-w-md space-y-5 rounded-2xl border border-line bg-white p-5 sm:p-8">
           <div className="text-center">
             <h1 className="page-title">
               Akun Suapan Pertama
             </h1>
-            <p className="text-xs text-muted mt-1">
+            <p className="mt-1 text-xs leading-relaxed text-muted">
               Masuk untuk menyimpan alamat &amp; melacak riwayat pesanan, atau gunakan Guest Checkout langsung saat membayar.
             </p>
           </div>
 
-          <div className="flex p-1 rounded-full bg-canvas border border-line">
+          <div className="flex rounded-full border border-line bg-canvas p-1" role="tablist" aria-label="Pilih mode akun">
             <button
               type="button"
+              role="tab"
+              aria-selected={authTab === 'login'}
               onClick={() => setAuthTab('login')}
-              className={`flex-1 py-2 rounded-full text-xs font-bold ${
+              className={`min-h-11 flex-1 rounded-full text-xs font-bold transition-colors ${
                 authTab === 'login' ? 'bg-primary text-white' : 'text-muted'
               }`}
             >
@@ -75,8 +78,10 @@ export function ProfilePage() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={authTab === 'register'}
               onClick={() => setAuthTab('register')}
-              className={`flex-1 py-2 rounded-full text-xs font-bold ${
+              className={`min-h-11 flex-1 rounded-full text-xs font-bold transition-colors ${
                 authTab === 'register' ? 'bg-primary text-white' : 'text-muted'
               }`}
             >
@@ -93,25 +98,23 @@ export function ProfilePage() {
               className="space-y-4"
             >
               <div>
-                <label className="block text-xs font-bold text-ink mb-1.5">
+                <label htmlFor="login-identifier" className="mb-1.5 block text-xs font-bold text-ink">
                   Email atau Nomor WhatsApp
                 </label>
                 <input
+                  id="login-identifier"
                   type="text"
                   value={loginInput}
                   onChange={(e) => setLoginInput(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3.5 text-base sm:text-sm"
                 />
-                <p className="text-[11px] text-muted mt-1">
+                <p className="mt-1 text-[11px] text-muted">
                   Demo akun: <code>rina.marlina@example.com</code> atau <code>081388779900</code>
                 </p>
               </div>
-              <button
-                type="submit"
-                className="w-full h-11 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-bold"
-              >
+              <Button type="submit" size="lg" fullWidth>
                 Masuk ke Akun
-              </button>
+              </Button>
             </form>
           ) : (
             <form
@@ -126,41 +129,47 @@ export function ProfilePage() {
               className="space-y-3.5"
             >
               <div>
-                <label className="block text-xs font-bold text-ink mb-1">Nama Lengkap</label>
+                <label htmlFor="register-name" className="mb-1 block text-xs font-bold text-ink">
+                  Nama Lengkap
+                </label>
                 <input
+                  id="register-name"
                   type="text"
                   value={regName}
                   onChange={(e) => setRegName(e.target.value)}
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3.5 text-base sm:text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink mb-1">Nomor WhatsApp</label>
+                <label htmlFor="register-phone" className="mb-1 block text-xs font-bold text-ink">
+                  Nomor WhatsApp
+                </label>
                 <input
+                  id="register-phone"
                   type="tel"
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
                   placeholder="081234567890"
                   required
-                  className="w-full h-11 px-3.5 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3.5 text-base sm:text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink mb-1">Email (Opsional)</label>
+                <label htmlFor="register-email" className="mb-1 block text-xs font-bold text-ink">
+                  Email (Opsional)
+                </label>
                 <input
+                  id="register-email"
                   type="email"
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
-                  className="w-full h-11 px-3.5 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3.5 text-base sm:text-sm"
                 />
               </div>
-              <button
-                type="submit"
-                className="w-full h-11 rounded-full bg-primary hover:bg-primary-hover text-white text-sm font-bold"
-              >
+              <Button type="submit" size="lg" fullWidth>
                 Buat Akun Pelanggan
-              </button>
+              </Button>
             </form>
           )}
         </div>
@@ -207,14 +216,14 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="bg-canvas min-h-screen py-8 md:py-10">
-      <div className="max-w-[1100px] mx-auto px-4 md:px-6 space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-tint text-primary flex items-center justify-center">
-              <User className="w-6 h-6" />
+    <div className="min-h-screen bg-canvas py-5 md:py-10">
+      <div className="mx-auto max-w-[1100px] space-y-5 px-4 md:space-y-8 md:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tint text-primary">
+              <User className="h-6 w-6" aria-hidden="true" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="page-title">
                 {activeCustomer.name}
               </h1>
@@ -224,71 +233,74 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={logoutCustomer}
-            className="px-4 py-2 rounded-md border border-line bg-white text-xs font-bold text-brick hover:bg-brick-soft inline-flex items-center gap-1.5"
+            className="border-line text-brick hover:border-brick hover:bg-error-soft hover:text-brick"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Keluar (Simulasi Guest)</span>
-          </button>
+          </Button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 items-start gap-5 md:gap-6 lg:grid-cols-12">
           {/* Profile & Saved Addresses */}
           <div className="lg:col-span-5 space-y-6">
             <form
               onSubmit={handleSaveProfile}
-              className="bg-white rounded-2xl border border-line p-5 space-y-3.5"
+              className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-5"
             >
               <h2 className="text-base font-bold text-ink">Informasi Profil</h2>
               <div>
-                <label className="block text-xs font-semibold text-muted mb-1">Nama</label>
+                <label htmlFor="profile-name" className="mb-1 block text-xs font-semibold text-muted">
+                  Nama
+                </label>
                 <input
+                  id="profile-name"
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-muted mb-1">WhatsApp</label>
+                <label htmlFor="profile-phone" className="mb-1 block text-xs font-semibold text-muted">
+                  WhatsApp
+                </label>
                 <input
+                  id="profile-phone"
                   type="tel"
                   value={editPhone}
                   onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-muted mb-1">Email</label>
+                <label htmlFor="profile-email" className="mb-1 block text-xs font-semibold text-muted">
+                  Email
+                </label>
                 <input
+                  id="profile-email"
                   type="email"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
                 />
               </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold"
-              >
+              <Button type="submit" size="lg" fullWidth>
                 Simpan Perubahan Profil
-              </button>
+              </Button>
             </form>
 
             {/* Saved Addresses */}
-            <div className="bg-white rounded-2xl border border-line p-5 space-y-4">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-ink">Daftar Alamat</h2>
-                <button
-                  type="button"
-                  onClick={() => setAddrModalOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
-                >
-                  <Plus className="w-3.5 h-3.5" />
+                <Button variant="soft" size="sm" onClick={() => setAddrModalOpen(true)}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Tambah Alamat</span>
-                </button>
+                </Button>
               </div>
 
               {activeCustomer.addresses.length === 0 ? (
@@ -298,31 +310,31 @@ export function ProfilePage() {
                   {activeCustomer.addresses.map((addr) => (
                     <div
                       key={addr.id}
-                      className="p-3.5 rounded-xl border border-line bg-canvas/60 space-y-1"
+                      className="space-y-1 rounded-xl border border-line bg-canvas/60 p-3.5"
                     >
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                          <MapPin className="w-3.5 h-3.5 text-primary" />
+                          <MapPin className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                           <span>{addr.label}</span>
                           {addr.isDefault && (
-                            <span className="text-[10px] text-leaf-strong inline-flex items-center gap-0.5">
-                              <CheckCircle2 className="w-3 h-3" /> Utama
+                            <span className="inline-flex items-center gap-0.5 text-[10px] text-leaf-strong">
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> Utama
                             </span>
                           )}
                         </div>
                         <button
                           type="button"
                           onClick={() => deleteCustomerAddress(addr.id)}
-                          aria-label="Hapus alamat"
-                          className="text-muted hover:text-brick"
+                          aria-label={`Hapus alamat ${addr.label}`}
+                          className="-mr-2 -my-2 grid h-11 w-11 place-items-center rounded-full text-muted transition-colors hover:bg-error-soft hover:text-brick"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                       <p className="text-xs font-semibold text-ink">
                         {addr.recipientName} (+{addr.recipientPhone})
                       </p>
-                      <p className="text-xs text-muted">
+                      <p className="text-xs leading-relaxed text-muted">
                         {addr.addressLine}, {addr.kecamatan}, {addr.city}
                       </p>
                     </div>
@@ -333,13 +345,16 @@ export function ProfilePage() {
           </div>
 
           {/* Order History */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-line p-5 md:p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-ink flex items-center gap-2">
-                <ClipboardList className="w-4 h-4 text-primary" />
+          <div className="space-y-4 rounded-2xl border border-line bg-white p-4 sm:p-5 md:p-6 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+                <ClipboardList className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span>Riwayat Transaksi ({myOrders.length})</span>
               </h2>
-              <Link to="/orders" className="text-xs font-bold text-primary hover:underline">
+              <Link
+                to="/orders"
+                className="-my-2 inline-flex min-h-11 items-center px-2 text-xs font-bold text-primary hover:underline"
+              >
                 Lacak Pesanan
               </Link>
             </div>
@@ -375,12 +390,14 @@ export function ProfilePage() {
                           {formatRupiah(order.totalAmount)}
                         </p>
                       </div>
-                      <Link
+                      <ButtonLink
                         to={`/orders/${order.id}`}
-                        className="self-start sm:self-center px-4 py-2 rounded-md border border-line hover:border-primary text-xs font-bold text-ink"
+                        variant="secondary"
+                        size="sm"
+                        className="self-start sm:self-center"
                       >
                         Detail &amp; Invoice
-                      </Link>
+                      </ButtonLink>
                     </div>
                   );
                 })}
@@ -392,10 +409,15 @@ export function ProfilePage() {
 
       {/* Add Address Modal */}
       {addrModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tambah alamat baru"
+        >
           <form
             onSubmit={handleAddAddress}
-            className="bg-white rounded-2xl border border-line max-w-md w-full p-6 space-y-3.5 shadow-xl"
+            className="max-h-[92dvh] w-full max-w-md space-y-3.5 overflow-y-auto rounded-t-3xl border border-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl sm:rounded-2xl sm:p-6"
           >
             <h3 className="text-lg font-bold text-ink">Tambah Alamat Baru</h3>
             <div className="grid grid-cols-2 gap-3">
@@ -405,7 +427,7 @@ export function ProfilePage() {
                   type="text"
                   value={addrLabel}
                   onChange={(e) => setAddrLabel(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -413,7 +435,7 @@ export function ProfilePage() {
                 <select
                   value={addrZoneId}
                   onChange={(e) => setAddrZoneId(e.target.value)}
-                  className="w-full h-10 px-2.5 rounded-xl border border-line text-sm bg-white"
+                  className="h-12 w-full rounded-xl border border-line bg-white px-2.5 text-base sm:text-sm"
                 >
                   {serviceAreas.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -431,7 +453,7 @@ export function ProfilePage() {
                   value={addrRecName}
                   onChange={(e) => setAddrRecName(e.target.value)}
                   placeholder={activeCustomer.name}
-                  className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
                 />
               </div>
               <div>
@@ -441,7 +463,7 @@ export function ProfilePage() {
                   value={addrRecPhone}
                   onChange={(e) => setAddrRecPhone(e.target.value)}
                   placeholder={activeCustomer.phoneWa}
-                  className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                  className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
                 />
               </div>
             </div>
@@ -461,23 +483,16 @@ export function ProfilePage() {
                 type="text"
                 value={addrNote}
                 onChange={(e) => setAddrNote(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-line text-sm"
+                className="h-12 w-full rounded-xl border border-line px-3 text-base sm:text-sm"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setAddrModalOpen(false)}
-                className="px-4 py-2 rounded-md border border-line text-xs font-bold text-muted"
-              >
+            <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
+              <Button variant="secondary" onClick={() => setAddrModalOpen(false)} className="sm:w-auto">
                 Batal
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-md bg-primary text-white text-xs font-bold"
-              >
+              </Button>
+              <Button type="submit" className="sm:w-auto">
                 Simpan Alamat
-              </button>
+              </Button>
             </div>
           </form>
         </div>
