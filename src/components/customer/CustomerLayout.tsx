@@ -27,6 +27,7 @@ import { BrandLogo, BrandLockup } from '../common/BrandLogo';
 import { FoodImage } from '../common/FoodImage';
 import { NotificationBell } from '../common/NotificationBell';
 import { NotificationCenter } from '../common/NotificationCenter';
+import { OrderNoticeStack } from '../common/OrderNoticeStack';
 import { Button } from '../ui/Button';
 import { formatRupiah, formatShortDateID } from '../../utils/format';
 
@@ -662,6 +663,8 @@ export function CustomerLayout() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <OrderNoticeStack />
 
       <NotificationCenter
         open={notificationsOpen}

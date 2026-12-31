@@ -5,6 +5,7 @@ import { TODAY_DATE } from '../../data/mockData';
 import { formatShortDateID } from '../../utils/format';
 import { HorizontalFoodShowcase } from '../../components/customer/HorizontalFoodShowcase';
 import { HomeHero } from '../../components/customer/home/HomeHero';
+import { ActiveOrderCard } from '../../components/customer/ActiveOrderCard';
 import { PromoStrip } from '../../components/customer/home/PromoStrip';
 import { CategoryShowcase } from '../../components/customer/home/CategoryShowcase';
 import { NewArrivalsSection } from '../../components/customer/home/NewArrivalsSection';
@@ -57,6 +58,8 @@ export function HomePage() {
   return (
     <div className="overflow-x-clip bg-canvas">
       <HomeHero todayProducts={todayProducts} />
+
+      <ActiveOrderCard />
 
       <PromoStrip banners={content.banners} />
 
