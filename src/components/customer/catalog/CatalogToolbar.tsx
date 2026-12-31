@@ -71,14 +71,14 @@ export function CatalogToolbar({
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Cari menu, lauk, atau bahan..."
-              className="h-11 w-full rounded-xl border border-line bg-canvas/50 pl-10 pr-11 text-sm text-ink placeholder:text-muted/70 transition-colors duration-150 focus:border-primary focus:bg-white [&::-webkit-search-cancel-button]:hidden"
+              className="h-12 w-full rounded-xl border border-line bg-canvas/50 pl-10 pr-12 text-sm text-ink placeholder:text-muted/70 transition-colors duration-150 focus:border-primary focus:bg-white [&::-webkit-search-cancel-button]:hidden lg:h-11"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => onQueryChange('')}
                 aria-label="Hapus pencarian"
-                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-tint hover:text-ink"
+                className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-tint hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

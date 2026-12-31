@@ -133,7 +133,7 @@ export function AdminDashboardPage() {
         <button
           type="button"
           onClick={resetDemoData}
-          className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-line bg-white hover:bg-canvas text-xs font-semibold text-muted inline-flex items-center gap-1.5"
+          className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-xl border border-line bg-white px-3.5 text-xs font-semibold text-muted transition-colors hover:bg-canvas sm:self-auto"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Data Simulasi</span>
@@ -278,7 +278,10 @@ export function AdminDashboardPage() {
         <div className="lg:col-span-6 bg-white rounded-2xl border border-line p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-ink">Pesanan Terbaru</h2>
-            <Link to="/admin/orders" className="text-xs font-bold text-primary hover:underline">
+            <Link
+              to="/admin/orders"
+              className="-my-2 inline-flex min-h-11 items-center px-2 text-xs font-bold text-primary hover:underline"
+            >
               Kelola Pesanan
             </Link>
           </div>

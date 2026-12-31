@@ -100,7 +100,7 @@ export function AboutPage() {
             <div className="pt-2">
               <Link
                 to="/menu-hari-ini"
-                className="inline-flex px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
+                className="inline-flex min-h-12 items-center rounded-full bg-primary px-6 text-sm font-bold text-white transition-colors hover:bg-primary-hover active:scale-[0.98]"
               >
                 Lihat Menu Hari Ini
               </Link>

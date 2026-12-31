@@ -21,10 +21,10 @@ export function Chip({
       type={type}
       aria-pressed={selected}
       className={cn(
-        'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-pill border px-4 text-sm font-semibold transition-[background-color,border-color,color,box-shadow] duration-200 ease-out-soft',
+        'inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-pill border px-4 text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out-soft active:scale-[0.97] sm:h-10',
         selected
           ? 'border-primary bg-primary text-white shadow-sm'
-          : 'border-line bg-white text-ink hover:border-primary hover:text-primary',
+          : 'border-line bg-white text-ink hover:border-primary hover:text-primary active:bg-tint-soft',
         className
       )}
       {...props}

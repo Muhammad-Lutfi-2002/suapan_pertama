@@ -27,6 +27,7 @@ import {
 } from '../../utils/format';
 import { DeliveryMethodCode, PaymentMethod } from '../../types';
 import { FoodImage } from '../../components/common/FoodImage';
+import { Button } from '../../components/ui/Button';
 
 const customerSchema = z.object({
   customerName: z.string().min(2, 'Nama minimal 2 karakter').max(60),
@@ -261,12 +262,11 @@ export function CheckoutPage() {
     setSubmitting(false);
     if (!res.ok || !res.order) {
       reportFormError(res.error || 'Gagal membuat pesanan.');
-      showToast(res.error || 'Gagal membuat pesanan.', 'error');
+      showToast(res.error || 'Gagal membuat pesanan.', 'error', { title: 'Pesanan belum dibuat' });
       return;
     }
 
     if (res.order.totalAmount === 0) {
-      showToast('Pesanan Rp0 langsung dikonfirmasi tanpa payment gateway (BR-19).', 'success');
       navigate(`/orders/${res.order.id}`);
     } else {
       navigate(`/payment/${res.order.id}`);
@@ -282,12 +282,9 @@ export function CheckoutPage() {
         <p className="text-sm text-muted mt-2 mb-5">
           Silakan pilih menu terlebih dahulu dari katalog kami.
         </p>
-        <Link
-          to="/menu"
-          className="inline-flex px-6 py-2.5 rounded-md bg-primary text-white text-sm font-semibold"
-        >
+        <Button size="lg" onClick={() => navigate('/menu')}>
           Ke Katalog Menu
-        </Link>
+        </Button>
       </div>
     );
   }
@@ -308,8 +305,8 @@ export function CheckoutPage() {
   };
 
   return (
-    <div ref={pageTopRef} className="bg-canvas min-h-screen py-8 md:py-10">
-      <div className="max-w-[1200px] mx-auto px-4 md:px-6 space-y-6">
+    <div ref={pageTopRef} className="min-h-screen bg-canvas py-5 md:py-10">
+      <div className="mx-auto max-w-[1200px] space-y-4 px-4 md:space-y-6 md:px-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h1 className="page-title">Checkout Pesanan</h1>
@@ -317,32 +314,82 @@ export function CheckoutPage() {
               Jadwal Layanan: <strong className="text-ink">{formatDateID(targetDate)}</strong>
             </p>
           </div>
-          <Link to="/cart" className="text-xs font-semibold text-primary hover:underline">
+          <Link
+            to="/cart"
+            className="-mx-2 inline-flex min-h-11 items-center px-2 text-xs font-semibold text-primary hover:underline"
+          >
             Kembali ke Keranjang
           </Link>
         </div>
 
         {/* Step Indicator */}
-        <div className="bg-white rounded-2xl border border-line p-3 flex items-center justify-between gap-2 overflow-x-auto">
-          {stepsMeta.map((s) => (
-            <button
-              key={s.num}
-              type="button"
-              onClick={() => validateStepAndNext(s.num)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
-                step === s.num
-                  ? 'bg-primary text-white'
-                  : step > s.num
-                  ? 'bg-leaf-soft text-leaf-strong'
-                  : 'text-muted hover:bg-canvas'
-              }`}
-            >
-              <span className="w-5 h-5 rounded-full bg-white/25 border border-current flex items-center justify-center text-[11px] tabular-nums">
-                {step > s.num ? '✓' : s.num}
-              </span>
-              <span>{s.label}</span>
-            </button>
-          ))}
+        <div className="bg-white rounded-2xl border border-line p-3">
+          <div className="md:hidden">
+            <div className="flex items-center">
+              {stepsMeta.map((s, index) => {
+                const isCurrent = step === s.num;
+                const isDone = step > s.num;
+                return (
+                  <div
+                    key={s.num}
+                    className={`flex items-center ${index < stepsMeta.length - 1 ? 'flex-1' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => validateStepAndNext(s.num)}
+                      aria-label={`Langkah ${s.num}: ${s.label}`}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+                    >
+                      <span
+                        className={`grid h-8 w-8 place-items-center rounded-full border text-xs font-bold tabular-nums transition-colors ${
+                          isCurrent
+                            ? 'border-primary bg-primary text-white'
+                            : isDone
+                            ? 'border-leaf bg-leaf-soft text-leaf-strong'
+                            : 'border-line text-muted'
+                        }`}
+                      >
+                        {isDone ? '✓' : s.num}
+                      </span>
+                    </button>
+                    {index < stepsMeta.length - 1 && (
+                      <span
+                        className={`h-0.5 flex-1 rounded-full ${isDone ? 'bg-leaf' : 'bg-line'}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-center text-xs font-semibold text-ink">
+              Langkah {step} dari {stepsMeta.length} · {stepsMeta[step - 1].label}
+            </p>
+          </div>
+
+          <div className="hidden items-center justify-between gap-2 overflow-x-auto md:flex">
+            {stepsMeta.map((s) => (
+              <button
+                key={s.num}
+                type="button"
+                onClick={() => validateStepAndNext(s.num)}
+                aria-current={step === s.num ? 'step' : undefined}
+                className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
+                  step === s.num
+                    ? 'bg-primary text-white'
+                    : step > s.num
+                    ? 'bg-leaf-soft text-leaf-strong'
+                    : 'text-muted hover:bg-canvas'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white/25 border border-current flex items-center justify-center text-[11px] tabular-nums">
+                  {step > s.num ? '✓' : s.num}
+                </span>
+                <span>{s.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {formError && (
@@ -391,16 +438,17 @@ export function CheckoutPage() {
                     Langkah 1 — Informasi Pemesan
                   </h2>
                   {activeCustomer && (
-                    <div className="inline-flex p-1 rounded-full bg-canvas border border-line text-xs">
+                    <div className="inline-flex rounded-full border border-line bg-canvas p-1 text-xs">
                       <button
                         type="button"
+                        aria-pressed={!isGuestMode}
                         onClick={() => {
                           setIsGuestMode(false);
                           setCustomerName(activeCustomer.name);
                           setCustomerPhone(activeCustomer.phoneWa);
                           setCustomerEmail(activeCustomer.email);
                         }}
-                        className={`px-3 py-1 rounded-md font-semibold ${
+                        className={`min-h-11 rounded-full px-4 font-semibold transition-colors ${
                           !isGuestMode ? 'bg-primary text-white' : 'text-muted'
                         }`}
                       >
@@ -408,8 +456,9 @@ export function CheckoutPage() {
                       </button>
                       <button
                         type="button"
+                        aria-pressed={isGuestMode}
                         onClick={() => setIsGuestMode(true)}
-                        className={`px-3 py-1 rounded-md font-semibold ${
+                        className={`min-h-11 rounded-full px-4 font-semibold transition-colors ${
                           isGuestMode ? 'bg-primary text-white' : 'text-muted'
                         }`}
                       >
@@ -462,14 +511,10 @@ export function CheckoutPage() {
                   />
                 </div>
 
-                <div className="pt-2 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => validateStepAndNext(2)}
-                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
-                  >
+                <div className="cta-bar lg:static lg:justify-end lg:pt-2">
+                  <Button size="lg" onClick={() => validateStepAndNext(2)} className="max-lg:flex-1">
                     Lanjut ke Metode Penerimaan
-                  </button>
+                  </Button>
                 </div>
               </section>
             )}
@@ -662,21 +707,21 @@ export function CheckoutPage() {
                   </div>
                 )}
 
-                <div className="pt-2 flex justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className="px-5 py-2.5 rounded-md border border-line text-sm font-semibold text-muted"
-                  >
+                <div className="hidden justify-between gap-3 pt-2 lg:flex">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(1)}>
                     Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => validateStepAndNext(3)}
-                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
-                  >
+                  </Button>
+                  <Button size="lg" onClick={() => validateStepAndNext(3)}>
                     Lanjut ke Jadwal
-                  </button>
+                  </Button>
+                </div>
+                <div className="cta-bar lg:hidden">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(1)} className="shrink-0 px-4">
+                    Kembali
+                  </Button>
+                  <Button size="lg" onClick={() => validateStepAndNext(3)} className="min-w-0 flex-1">
+                    Lanjut ke Jadwal
+                  </Button>
                 </div>
               </section>
             )}
@@ -746,21 +791,21 @@ export function CheckoutPage() {
                   />
                 </div>
 
-                <div className="pt-2 flex justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className="px-5 py-2.5 rounded-md border border-line text-sm font-semibold text-muted"
-                  >
+                <div className="hidden justify-between gap-3 pt-2 lg:flex">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(2)}>
                     Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => validateStepAndNext(4)}
-                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
-                  >
+                  </Button>
+                  <Button size="lg" onClick={() => validateStepAndNext(4)}>
                     Lanjut ke Pembayaran
-                  </button>
+                  </Button>
+                </div>
+                <div className="cta-bar lg:hidden">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(2)} className="shrink-0 px-4">
+                    Kembali
+                  </Button>
+                  <Button size="lg" onClick={() => validateStepAndNext(4)} className="min-w-0 flex-1">
+                    Lanjut ke Pembayaran
+                  </Button>
                 </div>
               </section>
             )}
@@ -877,21 +922,21 @@ export function CheckoutPage() {
                   )}
                 </div>
 
-                <div className="pt-2 flex justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setStep(3)}
-                    className="px-5 py-2.5 rounded-md border border-line text-sm font-semibold text-muted"
-                  >
+                <div className="hidden justify-between gap-3 pt-2 lg:flex">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(3)}>
                     Sebelumnya
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => validateStepAndNext(5)}
-                    className="cta-bar px-6 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-white text-sm font-bold"
-                  >
+                  </Button>
+                  <Button size="lg" onClick={() => validateStepAndNext(5)}>
                     Tinjau Ringkasan Pesanan
-                  </button>
+                  </Button>
+                </div>
+                <div className="cta-bar lg:hidden">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(3)} className="shrink-0 px-4">
+                    Kembali
+                  </Button>
+                  <Button size="lg" onClick={() => validateStepAndNext(5)} className="min-w-0 flex-1">
+                    Tinjau Ringkasan
+                  </Button>
                 </div>
               </section>
             )}
@@ -972,27 +1017,40 @@ export function CheckoutPage() {
                   </span>
                 </label>
 
-                <div className="pt-2 flex flex-col sm:flex-row justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setStep(4)}
-                    className="px-5 py-3 rounded-md border border-line text-sm font-semibold text-muted"
-                  >
+                <div className="hidden justify-between gap-3 pt-2 lg:flex">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(4)}>
                     Ubah Pembayaran
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    size="lg"
+                    loading={submitting}
                     disabled={submitting}
                     onClick={handleSubmitOrder}
-                    className="cta-bar px-8 py-3 rounded-md bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
                   >
-                    <CreditCard className="w-4 h-4" />
+                    {!submitting && <CreditCard className="h-4 w-4" aria-hidden="true" />}
                     <span>
                       {submitting
                         ? 'Membuat Pesanan...'
                         : `Buat Pesanan & Bayar · ${formatRupiah(grandTotal)}`}
                     </span>
-                  </button>
+                  </Button>
+                </div>
+                <div className="cta-bar lg:hidden">
+                  <Button variant="secondary" size="lg" onClick={() => setStep(4)} className="shrink-0 px-4">
+                    Ubah
+                  </Button>
+                  <Button
+                    size="lg"
+                    loading={submitting}
+                    disabled={submitting}
+                    onClick={handleSubmitOrder}
+                    className="min-w-0 flex-1 px-4"
+                  >
+                    {!submitting && <CreditCard className="h-4 w-4" aria-hidden="true" />}
+                    <span className="truncate">
+                      {submitting ? 'Memproses...' : `Buat Pesanan · ${formatRupiah(grandTotal)}`}
+                    </span>
+                  </Button>
                 </div>
               </section>
             )}

@@ -25,6 +25,7 @@ import {
 import { Order, OrderStatus } from '../../types';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { FoodImage } from '../../components/common/FoodImage';
+import { Button } from '../../components/ui/Button';
 
 type OrderTab = 'ALL' | 'CONFIRM' | 'PROCESS' | 'READY_SHIP' | 'DONE' | 'CANCELLED';
 
@@ -152,18 +153,14 @@ export function AdminOrdersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant={kitchenView ? 'primary' : 'secondary'}
           onClick={() => setKitchenView((v) => !v)}
-          className={`self-start sm:self-auto px-4 py-2.5 rounded-md text-xs font-bold inline-flex items-center gap-2 border transition-colors ${
-            kitchenView
-              ? 'bg-primary text-white border-primary'
-              : 'bg-white text-ink border-line hover:border-primary'
-          }`}
+          className="w-full sm:w-auto"
         >
-          <ChefHat className="w-4 h-4" />
+          <ChefHat className="h-4 w-4" aria-hidden="true" />
           <span>{kitchenView ? 'Kembali ke Daftar Pesanan' : 'Tampilan Dapur (Rekap Masak)'}</span>
-        </button>
+        </Button>
       </div>
 
       {kitchenView ? (
@@ -178,11 +175,15 @@ export function AdminOrdersPage() {
                 Menghitung total porsi dari {kitchenOrders.length} pesanan aktif (sudah bayar / dikonfirmasi / dimasak).
               </p>
             </div>
+            <label htmlFor="kitchen-date" className="sr-only">
+              Tanggal produksi dapur
+            </label>
             <input
+              id="kitchen-date"
               type="date"
               value={kitchenDate}
               onChange={(e) => setKitchenDate(e.target.value)}
-              className="h-10 px-3 rounded-xl border border-line text-sm font-semibold"
+              className="h-12 rounded-xl border border-line px-3 text-base font-semibold sm:text-sm"
             />
           </div>
 
@@ -227,16 +228,22 @@ export function AdminOrdersPage() {
         /* Normal Order Table View */
         <>
           {/* Status Tabs */}
-          <div className="flex flex-wrap gap-2">
+          <div
+            role="tablist"
+            aria-label="Filter status pesanan"
+            className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
+          >
             {tabs.map((t) => (
               <button
                 key={t.key}
                 type="button"
+                role="tab"
+                aria-selected={tab === t.key}
                 onClick={() => setTab(t.key)}
-                className={`px-3.5 py-2 rounded-md text-xs font-bold transition-colors ${
+                className={`min-h-11 shrink-0 rounded-full px-4 text-xs font-bold transition-colors ${
                   tab === t.key
                     ? 'bg-primary text-white'
-                    : 'bg-white border border-line text-ink hover:bg-canvas'
+                    : 'border border-line bg-white text-ink hover:bg-canvas'
                 }`}
               >
                 {t.label}
@@ -245,21 +252,29 @@ export function AdminOrdersPage() {
           </div>
 
           {/* Search & Filters */}
-          <div className="bg-white rounded-2xl border border-line p-4 flex flex-col md:flex-row gap-3">
+          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-3.5 sm:p-4 md:flex-row">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <label htmlFor="admin-order-search" className="sr-only">
+                Cari pesanan
+              </label>
               <input
+                id="admin-order-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari nomor order (DR-...), nama, atau nomor WA..."
-                className="w-full h-10 pl-9 pr-3 rounded-xl border border-line text-sm"
+                className="h-12 w-full rounded-xl border border-line pl-10 pr-3 text-base sm:text-sm lg:h-11"
               />
             </div>
+            <label htmlFor="admin-order-service" className="sr-only">
+              Filter layanan
+            </label>
             <select
+              id="admin-order-service"
               value={serviceFilter}
               onChange={(e) => setServiceFilter(e.target.value)}
-              className="h-10 px-3 rounded-xl border border-line text-sm bg-white"
+              className="h-12 rounded-xl border border-line bg-white px-3 text-base sm:text-sm lg:h-11"
             >
               <option value="ALL">Semua Layanan</option>
               <option value="PICKUP">Ambil di Tempat</option>
@@ -267,30 +282,113 @@ export function AdminOrdersPage() {
               <option value="GOSEND">GoSend</option>
               <option value="SHOPEE_DELIVERY">Pengiriman Shopee</option>
             </select>
+            <label htmlFor="admin-order-date" className="sr-only">
+              Filter tanggal layanan
+            </label>
             <input
+              id="admin-order-date"
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
-              className="h-10 px-3 rounded-xl border border-line text-sm"
+              className="h-12 rounded-xl border border-line px-3 text-base sm:text-sm lg:h-11"
             />
             {dateFilter && (
-              <button
-                type="button"
-                onClick={() => setDateFilter('')}
-                className="px-3 h-10 rounded-xl border border-line text-xs font-bold text-muted"
-              >
+              <Button variant="secondary" size="sm" onClick={() => setDateFilter('')}>
                 Reset Tanggal
-              </button>
+              </Button>
             )}
           </div>
 
-          {/* Orders Table */}
-          <div className="bg-white rounded-2xl border border-line overflow-hidden">
+          {/* Mobile: record cards */}
+          <div className="space-y-3 md:hidden">
+            {filteredOrders.length === 0 && (
+              <p className="rounded-2xl border border-line bg-white p-6 text-center text-sm text-muted">
+                Tidak ada pesanan yang cocok dengan filter saat ini.
+              </p>
+            )}
+            {filteredOrders.map((order) => {
+              const meta = ORDER_STATUS_META[order.status];
+              const pay = payments.find((p) => p.orderId === order.id);
+              const payMeta = pay ? PAYMENT_STATUS_META[pay.status] : null;
+              const primaryAction = getNextPrimaryAction(order);
+              return (
+                <article key={order.id} className="rounded-2xl border border-line bg-white p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-mono text-xs font-bold text-ink">{order.orderNumber}</p>
+                      <p className="mt-0.5 truncate text-sm font-bold text-ink">{order.customerName}</p>
+                      <p className="text-[11px] tabular-nums text-muted">{order.customerPhone}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold ${meta.bg} ${meta.text}`}>
+                      {meta.label}
+                    </span>
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                    <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                      {order.serviceType === 'PICKUP' ? (
+                        <Store className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      ) : (
+                        <Truck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                      )}
+                      {order.serviceType}
+                    </span>
+                    <span className="tabular-nums">
+                      {formatShortDateID(order.serviceDate)} • {order.slotLabel}
+                    </span>
+                    <span className="tabular-nums">
+                      {order.items.reduce((s, i) => s + i.quantity, 0)} item
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-base font-extrabold tabular-nums text-ink">
+                      {formatRupiah(order.totalAmount)}
+                    </span>
+                    {payMeta ? (
+                      <span className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${payMeta.bg} ${payMeta.text}`}>
+                        {pay?.method} • {payMeta.label}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {primaryAction ? (
+                      <Button
+                        size="sm"
+                        className="col-span-2"
+                        onClick={() => updateOrderStatus(order.id, primaryAction.next)}
+                      >
+                        <span>{primaryAction.label}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSelectedOrderId(order.id)}
+                      className={primaryAction ? '' : 'col-span-2'}
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Detail</span>
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => setPrintOrder(order)}>
+                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Cetak Nota</span>
+                    </Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Orders Table (desktop) */}
+          <div className="hidden overflow-hidden rounded-2xl border border-line bg-white md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-canvas border-b border-line text-xs font-bold text-muted">
+                <thead className="border-b border-line bg-canvas text-xs font-bold text-muted">
                   <tr>
-                    <th className="py-3 px-4 text-left">Order</th>
+                    <th className="px-4 py-3 text-left">Order</th>
                     <th className="py-3 px-4 text-left">Pelanggan</th>
                     <th className="py-3 px-4 text-left">Layanan & Jadwal</th>
                     <th className="py-3 px-4 text-right">Total</th>
@@ -316,7 +414,7 @@ export function AdminOrdersPage() {
                       return (
                         <tr key={order.id} className="hover:bg-canvas/60">
                           <td className="py-3 px-4">
-                            <p className="font-mono font-bold text-xs text-ink">
+                            <p className="whitespace-nowrap font-mono text-xs font-bold text-ink">
                               {order.orderNumber}
                             </p>
                             <p className="text-[11px] text-muted tabular-nums">
@@ -340,7 +438,7 @@ export function AdminOrdersPage() {
                               {formatShortDateID(order.serviceDate)} • {order.slotLabel}
                             </p>
                           </td>
-                          <td className="py-3 px-4 text-right font-bold tabular-nums text-ink">
+                          <td className="whitespace-nowrap py-3 px-4 text-right font-bold tabular-nums text-ink">
                             {formatRupiah(order.totalAmount)}
                           </td>
                           <td className="py-3 px-4">
@@ -367,27 +465,27 @@ export function AdminOrdersPage() {
                                 <button
                                   type="button"
                                   onClick={() => updateOrderStatus(order.id, primaryAction.next)}
-                                  className="px-2.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[11px] font-bold inline-flex items-center gap-1"
+                                  className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-lg bg-primary px-3 text-[11px] font-bold text-white transition-colors hover:bg-primary-hover active:scale-[0.97]"
                                 >
                                   <span>{primaryAction.label}</span>
-                                  <ArrowRight className="w-3 h-3" />
+                                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
                                 </button>
                               )}
                               <button
                                 type="button"
                                 onClick={() => setSelectedOrderId(order.id)}
-                                title="Detail Pesanan"
-                                className="p-1.5 rounded-lg border border-line text-muted hover:text-primary"
+                                aria-label={`Detail pesanan ${order.orderNumber}`}
+                                className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition-colors hover:text-primary"
                               >
-                                <Eye className="w-3.5 h-3.5" />
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setPrintOrder(order)}
-                                title="Cetak Nota"
-                                className="p-1.5 rounded-lg border border-line text-muted hover:text-ink"
+                                aria-label={`Cetak nota ${order.orderNumber}`}
+                                className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted transition-colors hover:text-ink"
                               >
-                                <Printer className="w-3.5 h-3.5" />
+                                <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                             </div>
                           </td>
@@ -404,11 +502,18 @@ export function AdminOrdersPage() {
 
       {/* Right Slide-Over Order Detail Drawer */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-ink/40">
-          <div className="flex-1" onClick={() => setSelectedOrderId(null)} />
-          <div className="w-full max-w-lg bg-white h-full overflow-y-auto p-6 shadow-2xl border-l border-line space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-line pb-4">
-              <div>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/45 backdrop-blur-[2px] sm:items-stretch sm:justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Detail pesanan ${selectedOrder.orderNumber}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedOrderId(null);
+          }}
+        >
+          <div className="h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-3xl border-line bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:h-full sm:space-y-5 sm:rounded-none sm:border-l sm:p-6">
+            <div className="flex items-start justify-between gap-3 border-b border-line pb-3">
+              <div className="min-w-0">
                 <p className="font-mono text-xs font-bold text-primary">
                   {selectedOrder.orderNumber}
                 </p>
@@ -420,9 +525,10 @@ export function AdminOrdersPage() {
               <button
                 type="button"
                 onClick={() => setSelectedOrderId(null)}
-                className="p-1.5 rounded-lg text-muted hover:text-ink"
+                aria-label="Tutup detail pesanan"
+                className="-mr-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-tint hover:text-ink"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
@@ -443,38 +549,38 @@ export function AdminOrdersPage() {
                 {(ORDER_TRANSITIONS[selectedOrder.status] || [])
                   .filter((st) => st !== 'DIBATALKAN')
                   .map((nextSt) => (
-                    <button
+                    <Button
                       key={nextSt}
-                      type="button"
+                      size="sm"
                       onClick={() => updateOrderStatus(selectedOrder.id, nextSt)}
-                      className="px-3.5 py-2 rounded-md bg-primary hover:bg-primary-hover text-white text-xs font-bold"
                     >
                       Ubah ke {ORDER_STATUS_META[nextSt].label}
-                    </button>
+                    </Button>
                   ))}
 
                 {(ORDER_TRANSITIONS[selectedOrder.status] || []).includes('DIBATALKAN') && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       setReturnStock(selectedOrder.status === 'MENUNGGU_PEMBAYARAN' || selectedOrder.status === 'PEMBAYARAN_BERHASIL');
                       setCancelOrderTarget(selectedOrder);
                     }}
-                    className="px-3.5 py-2 rounded-md border border-brick/30 bg-brick-soft text-brick text-xs font-bold inline-flex items-center gap-1"
+                    className="border-brick/30 bg-error-soft text-brick hover:border-brick hover:bg-error-soft hover:text-brick"
                   >
-                    <Ban className="w-3.5 h-3.5" />
+                    <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Batalkan Pesanan</span>
-                  </button>
+                  </Button>
                 )}
 
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setPrintOrder(selectedOrder)}
-                  className="px-3.5 py-2 rounded-md border border-line bg-white text-ink text-xs font-bold inline-flex items-center gap-1"
                 >
-                  <Printer className="w-3.5 h-3.5" />
+                  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Cetak Nota</span>
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -618,8 +724,16 @@ export function AdminOrdersPage() {
 
       {/* Printable Kitchen/Order Nota Modal */}
       {printOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4">
-          <div className="bg-white rounded-2xl border border-line max-w-sm w-full p-6 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Nota pesanan ${printOrder.orderNumber}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPrintOrder(null);
+          }}
+        >
+          <div className="max-h-[92dvh] w-full max-w-sm space-y-4 overflow-y-auto rounded-t-3xl border border-line bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6">
             <div className="text-center border-b border-dashed border-line pb-3">
               <p className="font-editorial text-lg font-bold text-ink">Suapan Pertama</p>
               <p className="text-[11px] text-muted">Nota Dapur & Pengiriman</p>
@@ -660,22 +774,14 @@ export function AdminOrdersPage() {
               <span>TOTAL</span>
               <span>{formatRupiah(printOrder.totalAmount)}</span>
             </div>
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setPrintOrder(null)}
-                className="flex-1 py-2 rounded-full border border-line text-xs font-bold text-muted"
-              >
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row">
+              <Button variant="secondary" onClick={() => setPrintOrder(null)} className="flex-1">
                 Tutup
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="flex-1 py-2 rounded-full bg-primary text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-              >
-                <Printer className="w-3.5 h-3.5" />
+              </Button>
+              <Button onClick={() => window.print()} className="flex-1">
+                <Printer className="h-4 w-4" aria-hidden="true" />
                 <span>Cetak</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>

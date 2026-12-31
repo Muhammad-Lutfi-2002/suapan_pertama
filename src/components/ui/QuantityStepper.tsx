@@ -25,7 +25,11 @@ export function QuantityStepper({
   const canDecrease = !disabled && value > min;
   const canIncrease = !disabled && value < max;
   const suffix = itemLabel ? ` ${itemLabel}` : '';
-  const buttonSize = size === 'sm' ? 'h-8 w-8' : 'h-10 w-10';
+  // Varian kecil tetap memiliki area sentuh 44px lewat elemen semu.
+  const buttonSize =
+    size === 'sm'
+      ? 'relative h-9 w-9 after:absolute after:-inset-1 after:content-[""]'
+      : 'h-11 w-11';
   const iconSize = size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4';
 
   return (
@@ -33,7 +37,7 @@ export function QuantityStepper({
       role="group"
       aria-label={itemLabel ? `Jumlah ${itemLabel}` : 'Jumlah'}
       className={cn(
-        'inline-flex shrink-0 items-center rounded-pill border border-line bg-white p-0.5 shadow-xs',
+        'inline-flex shrink-0 items-center rounded-pill border border-line bg-surface p-0.5 shadow-xs',
         disabled && 'opacity-60',
         className
       )}
@@ -45,7 +49,7 @@ export function QuantityStepper({
         aria-label={`Kurangi${suffix}`}
         className={cn(
           buttonSize,
-          'inline-flex items-center justify-center rounded-pill text-primary transition-colors duration-150 hover:bg-primary-soft disabled:pointer-events-none disabled:text-muted/50'
+          'inline-flex items-center justify-center rounded-pill text-primary transition-colors duration-150 hover:bg-primary-soft active:bg-primary-soft active:scale-95 disabled:pointer-events-none disabled:text-muted/50'
         )}
       >
         <Minus className={iconSize} aria-hidden="true" />
@@ -66,7 +70,7 @@ export function QuantityStepper({
         aria-label={`Tambah${suffix}`}
         className={cn(
           buttonSize,
-          'inline-flex items-center justify-center rounded-pill text-primary transition-colors duration-150 hover:bg-primary-soft disabled:pointer-events-none disabled:text-muted/50'
+          'inline-flex items-center justify-center rounded-pill text-primary transition-colors duration-150 hover:bg-primary-soft active:bg-primary-soft active:scale-95 disabled:pointer-events-none disabled:text-muted/50'
         )}
       >
         <Plus className={iconSize} aria-hidden="true" />

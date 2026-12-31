@@ -1,13 +1,13 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, Flame } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, CalendarDays, Flame, Search } from 'lucide-react';
 import type { Product } from '../../../types';
 import { useApp } from '../../../context/AppContext';
 import { TODAY_DATE } from '../../../data/mockData';
 import { formatShortDateID } from '../../../utils/format';
 import { FoodImage } from '../../common/FoodImage';
 import { Badge, Stamp } from '../../ui/Badge';
-import { ButtonLink } from '../../ui/Button';
+import { Button, ButtonLink } from '../../ui/Button';
 import { Price } from '../../ui/Price';
 import { gsap, prefersReducedMotion } from '../../../utils/gsapSetup';
 import { cn } from '../../../lib/cn';
@@ -19,6 +19,14 @@ interface HomeHeroProps {
 export function HomeHero({ todayProducts }: HomeHeroProps) {
   const { content, settings, getProductAvailability } = useApp();
   const rootRef = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+
+  const handleSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = query.trim();
+    navigate(trimmed ? `/menu?q=${encodeURIComponent(trimmed)}` : '/menu');
+  };
 
   const headlineWords = content.heroHeadline.trim().split(/\s+/);
   const previewProducts = todayProducts.slice(0, 2);
@@ -119,8 +127,8 @@ export function HomeHero({ todayProducts }: HomeHeroProps) {
       aria-labelledby="hero-heading"
       className="relative overflow-x-clip bg-canvas"
     >
-      <div className="container-page pb-12 pt-8 md:pb-16 md:pt-12 lg:pt-14">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <div className="container-page pb-8 pt-5 md:pb-16 md:pt-12 lg:pt-14">
+        <div className="grid grid-cols-1 items-center gap-7 md:gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-6">
             <div className="hero-kicker flex flex-wrap items-center gap-x-3 gap-y-2">
               <p className="flex items-center gap-2 text-kicker font-bold uppercase text-terracotta">
@@ -158,25 +166,46 @@ export function HomeHero({ todayProducts }: HomeHeroProps) {
               })}
             </h1>
 
-            <p className="hero-desc mt-5 max-w-lg text-base leading-relaxed text-muted md:text-lg">
+            <p className="hero-desc mt-4 max-w-lg text-[15px] leading-relaxed text-muted md:mt-5 md:text-lg">
               {content.heroDescription}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <ButtonLink to="/menu" size="lg" className="hero-cta">
+            <form onSubmit={handleSearch} role="search" className="mt-5 lg:hidden">
+              <label htmlFor="hero-search" className="sr-only">
+                Cari menu
+              </label>
+              <div className="flex items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-3.5 shadow-xs transition-colors focus-within:border-primary">
+                <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                <input
+                  id="hero-search"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  enterKeyHint="search"
+                  placeholder="Cari ayam bakar, soto, nasi box..."
+                  className="h-11 min-w-0 flex-1 border-0 bg-transparent px-0 text-base text-ink placeholder:text-muted focus:outline-none focus:ring-0"
+                />
+                <Button type="submit" size="sm" className="shrink-0 px-4">
+                  Cari
+                </Button>
+              </div>
+            </form>
+
+            <div className="mt-5 flex flex-col gap-2 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3">
+              <ButtonLink to="/menu" size="lg" className="hero-cta w-full sm:w-auto">
                 Pesan Sekarang
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </ButtonLink>
               <ButtonLink
                 to="/menu-hari-ini"
                 variant="link"
-                className="hero-cta text-base font-semibold"
+                className="hero-cta justify-center text-base font-semibold"
               >
                 Lihat Menu Hari Ini
               </ButtonLink>
             </div>
 
-            <div className="hero-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+            <div className="hero-meta mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted sm:mt-8">
               <span className="inline-flex items-center gap-2">
                 <Flame className="h-4 w-4 text-terracotta" aria-hidden="true" />
                 Dimasak segar tiap pagi
@@ -236,7 +265,7 @@ export function HomeHero({ todayProducts }: HomeHeroProps) {
                     </span>
                     <Link
                       to="/menu-hari-ini"
-                      className="inline-flex items-center gap-1 text-xs font-bold text-white underline-offset-4 hover:underline"
+                      className="-my-3 inline-flex min-h-11 items-center gap-1 py-3 text-xs font-bold text-white underline-offset-4 hover:underline"
                     >
                       Lihat semua
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
