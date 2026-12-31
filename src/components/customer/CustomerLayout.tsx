@@ -67,13 +67,28 @@ export function CustomerLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [miniCartOpen, setMiniCartOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [showCartBar, setShowCartBar] = useState(false);
 
   useEffect(() => {
     setMobileMenuOpen(false);
     setSearchOpen(false);
+    setShowCartBar(false);
   }, [pathname]);
 
+  useEffect(() => {
+    const onScroll = () => setShowCartBar(window.scrollY > 140);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const cartBarVisible =
+    totalCartItems > 0 &&
+    ['/', '/menu', '/menu-hari-ini'].includes(pathname) &&
+    showCartBar &&
+    !searchOpen &&
+    !mobileMenuOpen;
   const cartSubtotal = cart.reduce((sum, item) => {
     const avail = getProductAvailability(item.productId, item.serviceDate);
     return sum + avail.effectivePrice * item.quantity;
@@ -412,8 +427,8 @@ export function CustomerLayout() {
         </div>
       </footer>
 
-      {totalCartItems > 0 && ['/', '/menu', '/menu-hari-ini'].includes(pathname) && (
-        <div className="pointer-events-none fixed inset-x-3 bottom-[calc(var(--bottom-nav-offset)+0.5rem)] z-40 lg:hidden">
+      {cartBarVisible && (
+        <div className="cart-bar pointer-events-none fixed inset-x-3 bottom-[calc(var(--bottom-nav-offset)+0.5rem)] z-40 lg:hidden">
           <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
             <Link
               to="/cart"

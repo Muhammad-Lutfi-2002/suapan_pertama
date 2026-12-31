@@ -91,7 +91,10 @@ export function ProductDetailPage() {
       <div className="mx-auto max-w-[1200px] space-y-6 px-4 md:space-y-10 md:px-6">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs font-medium text-muted">
-          <Link to="/menu" className="inline-flex items-center gap-1 hover:text-primary">
+          <Link
+            to="/menu"
+            className="-my-3 inline-flex min-h-11 items-center gap-1 py-3 hover:text-primary"
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Katalog</span>
           </Link>

@@ -124,7 +124,7 @@ export function CartPage() {
                       <Calendar className="w-4 h-4 text-primary" />
                       <span>Jadwal Layanan: {formatDateID(serviceDate)}</span>
                     </div>
-                    <span className="text-xs font-semibold text-muted tabular-nums">
+                    <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-muted tabular-nums">
                       {dateItems.reduce((s, i) => s + i.quantity, 0)} porsi
                     </span>
                   </div>

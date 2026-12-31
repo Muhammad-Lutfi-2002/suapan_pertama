@@ -323,27 +323,73 @@ export function CheckoutPage() {
         </div>
 
         {/* Step Indicator */}
-        <div className="bg-white rounded-2xl border border-line p-3 flex items-center justify-between gap-2 overflow-x-auto">
-          {stepsMeta.map((s) => (
-            <button
-              key={s.num}
-              type="button"
-              onClick={() => validateStepAndNext(s.num)}
-              aria-current={step === s.num ? 'step' : undefined}
-              className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
-                step === s.num
-                  ? 'bg-primary text-white'
-                  : step > s.num
-                  ? 'bg-leaf-soft text-leaf-strong'
-                  : 'text-muted hover:bg-canvas'
-              }`}
-            >
-              <span className="w-5 h-5 rounded-full bg-white/25 border border-current flex items-center justify-center text-[11px] tabular-nums">
-                {step > s.num ? '✓' : s.num}
-              </span>
-              <span>{s.label}</span>
-            </button>
-          ))}
+        <div className="bg-white rounded-2xl border border-line p-3">
+          <div className="md:hidden">
+            <div className="flex items-center">
+              {stepsMeta.map((s, index) => {
+                const isCurrent = step === s.num;
+                const isDone = step > s.num;
+                return (
+                  <div
+                    key={s.num}
+                    className={`flex items-center ${index < stepsMeta.length - 1 ? 'flex-1' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => validateStepAndNext(s.num)}
+                      aria-label={`Langkah ${s.num}: ${s.label}`}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-full"
+                    >
+                      <span
+                        className={`grid h-8 w-8 place-items-center rounded-full border text-xs font-bold tabular-nums transition-colors ${
+                          isCurrent
+                            ? 'border-primary bg-primary text-white'
+                            : isDone
+                            ? 'border-leaf bg-leaf-soft text-leaf-strong'
+                            : 'border-line text-muted'
+                        }`}
+                      >
+                        {isDone ? '✓' : s.num}
+                      </span>
+                    </button>
+                    {index < stepsMeta.length - 1 && (
+                      <span
+                        className={`h-0.5 flex-1 rounded-full ${isDone ? 'bg-leaf' : 'bg-line'}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-1 text-center text-xs font-semibold text-ink">
+              Langkah {step} dari {stepsMeta.length} · {stepsMeta[step - 1].label}
+            </p>
+          </div>
+
+          <div className="hidden items-center justify-between gap-2 overflow-x-auto md:flex">
+            {stepsMeta.map((s) => (
+              <button
+                key={s.num}
+                type="button"
+                onClick={() => validateStepAndNext(s.num)}
+                aria-current={step === s.num ? 'step' : undefined}
+                className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
+                  step === s.num
+                    ? 'bg-primary text-white'
+                    : step > s.num
+                    ? 'bg-leaf-soft text-leaf-strong'
+                    : 'text-muted hover:bg-canvas'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white/25 border border-current flex items-center justify-center text-[11px] tabular-nums">
+                  {step > s.num ? '✓' : s.num}
+                </span>
+                <span>{s.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {formError && (

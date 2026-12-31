@@ -397,10 +397,12 @@
     min-height: 3rem;
   }
   /* Ruang bernapas agar konten terakhir tidak pernah tertutup bilah CTA */
-  body:has(.cta-bar) main {
+  body:has(.cta-bar) main,
+  body:has(.cart-bar) main {
     padding-bottom: calc(var(--bottom-nav-offset) + 6.5rem);
   }
-  body:has(.cta-bar) footer {
+  body:has(.cta-bar) footer,
+  body:has(.cart-bar) footer {
     padding-bottom: calc(var(--bottom-nav-offset) + 6.5rem);
   }
 }
