@@ -277,6 +277,12 @@ interface AppContextValue extends PersistedState {
   // Checkout & Payment Actions
   createOrder: (payload: CheckoutPayload) => { ok: boolean; order?: Order; error?: string };
   simulatePaymentResult: (orderId: string, result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA') => void;
+  applyGatewayPaymentResult: (
+    orderId: string,
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA',
+    meta?: { providerRef?: string; paidAt?: string }
+  ) => void;
+  attachGatewayReference: (orderId: string, providerRef: string) => void;
   changePaymentMethod: (orderId: string, method: PaymentMethod, channel: string) => void;
   markPaymentCelebrated: (paymentId: string) => void;
 
@@ -931,6 +937,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       customerEmail: payload.customerEmail,
       serviceType: payload.deliveryMethod,
       serviceDate: payload.serviceDate,
+      zoneId: payload.zoneId,
       slotLabel: payload.slotLabel,
       status: isZeroTotal ? 'PEMBAYARAN_BERHASIL' : 'MENUNGGU_PEMBAYARAN',
       subtotal,
@@ -1139,15 +1146,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, order: newOrder };
   };
 
-  const simulatePaymentResult = (
+  const applyPaymentResult = (
     orderId: string,
-    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA'
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA',
+    source: 'demo' | 'stripe' = 'demo',
+    meta?: { providerRef?: string; paidAt?: string }
   ) => {
     const nowIso = new Date().toISOString();
+    const paidAtIso = meta?.paidAt ?? nowIso;
+    const gatewayLabel = source === 'stripe' ? 'Stripe Checkout' : 'Demo Payment Gateway';
     setState((prev) => {
       const order = prev.orders.find((o) => o.id === orderId);
       if (!order) return prev;
-      if (order.status !== 'MENUNGGU_PEMBAYARAN' && result !== 'BERHASIL') return prev;
+      if (result === 'BERHASIL') {
+        if (order.paidAt) return prev;
+        if (order.status !== 'MENUNGGU_PEMBAYARAN' && order.status !== 'KEDALUWARSA') return prev;
+      } else if (order.status !== 'MENUNGGU_PEMBAYARAN') {
+        return prev;
+      }
 
       const nextInventory = [...prev.inventory];
       const newMovements: StockMovement[] = [];
@@ -1182,8 +1198,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 0,
                 nextInventory[idx].quotaTotal - nextInventory[idx].soldQty - nextInventory[idx].reservedQty
               ),
-              reason: 'Simulasi pembayaran berhasil (COMMIT)',
-              actorName: 'Demo Payment Gateway',
+              reason:
+                source === 'stripe'
+                  ? 'Pembayaran terverifikasi gateway (COMMIT)'
+                  : 'Simulasi pembayaran berhasil (COMMIT)',
+              actorName: gatewayLabel,
               createdAt: nowIso,
             });
           }
@@ -1232,7 +1251,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ? {
               ...o,
               status: nextOrderStatus,
-              paidAt: result === 'BERHASIL' ? nowIso : o.paidAt,
+              paidAt: result === 'BERHASIL' ? paidAtIso : o.paidAt,
               statusHistory:
                 nextOrderStatus !== o.status
                   ? [
@@ -1241,10 +1260,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                         id: `osh-${Date.now()}`,
                         fromStatus: o.status,
                         toStatus: nextOrderStatus,
-                        actorName: 'Simulasi Payment Gateway',
+                        actorName: source === 'stripe' ? 'Payment Gateway' : 'Simulasi Payment Gateway',
                         reason:
                           result === 'BERHASIL'
-                            ? 'Simulasi pembayaran sukses'
+                            ? source === 'stripe'
+                              ? 'Pembayaran terverifikasi oleh gateway'
+                              : 'Simulasi pembayaran sukses'
                             : 'Batas waktu pembayaran habis',
                         createdAt: nowIso,
                       },
@@ -1256,11 +1277,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const nextPayments = prev.payments.map((p) =>
         p.orderId === orderId &&
-        (p.status === 'PENDING' || (result === 'BERHASIL' && p.status === 'GAGAL'))
+        (p.status === 'PENDING' ||
+          (result === 'BERHASIL' && (p.status === 'GAGAL' || p.status === 'KEDALUWARSA')))
           ? {
               ...p,
               status: result,
-              paidAt: result === 'BERHASIL' ? nowIso : undefined,
+              paidAt: result === 'BERHASIL' ? paidAtIso : undefined,
+              provider: source === 'stripe' ? 'Stripe Checkout' : p.provider,
+              providerRef: meta?.providerRef ?? p.providerRef,
             }
           : p
       );
@@ -1332,6 +1356,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toast: false,
       });
     }
+  };
+
+  const simulatePaymentResult = (
+    orderId: string,
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA'
+  ) => applyPaymentResult(orderId, result, 'demo');
+
+  const applyGatewayPaymentResult = (
+    orderId: string,
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA',
+    meta?: { providerRef?: string; paidAt?: string }
+  ) => applyPaymentResult(orderId, result, 'stripe', meta);
+
+  const attachGatewayReference = (orderId: string, providerRef: string) => {
+    setState((prev) => {
+      let changed = false;
+      const nextPayments = prev.payments.map((p) => {
+        if (p.orderId !== orderId || p.providerRef === providerRef) return p;
+        if (p.status !== 'PENDING' && p.status !== 'GAGAL') return p;
+        changed = true;
+        return { ...p, provider: 'Stripe Checkout', providerRef };
+      });
+      return changed ? { ...prev, payments: nextPayments } : prev;
+    });
   };
 
   const changePaymentMethod = (orderId: string, method: PaymentMethod, channel: string) => {
@@ -2404,6 +2452,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearCartByDate,
         createOrder,
         simulatePaymentResult,
+        applyGatewayPaymentResult,
+        attachGatewayReference,
         changePaymentMethod,
         markPaymentCelebrated,
         updateOrderStatus,

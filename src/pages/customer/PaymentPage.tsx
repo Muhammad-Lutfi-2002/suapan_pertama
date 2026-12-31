@@ -23,6 +23,7 @@ import { formatDateTimeID, formatRupiah } from '../../utils/format';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { AnimatedCheck } from '../../components/motion/AnimatedCheck';
 import { PaymentSuccess } from '../../components/payment/PaymentSuccess';
+import { StripeCheckoutPanel } from '../../components/payment/StripeCheckoutPanel';
 import { EASE_SOFT, SPRING_POP, clamp01 } from '../../lib/motion';
 import { cn } from '../../lib/cn';
 import type { OrderStatus, Payment } from '../../types';
@@ -333,8 +334,9 @@ export function PaymentPage() {
     <div className="flex items-start gap-2.5 rounded-xl border border-saffron/40 bg-saffron-soft/80 px-3.5 py-3 text-xs leading-relaxed text-ink">
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
       <span>
-        <strong>Halaman Simulasi Pembayaran</strong> — QRIS, Virtual Account, dan ShopeePay di bawah
-        bukan transaksi sungguhan. Gunakan panel simulasi untuk menguji hasil pembayaran.
+        <strong>Uji pembayaran</strong> — gunakan <strong>Bayar Online via Stripe</strong> untuk
+        transaksi sungguhan (mode uji Stripe) yang diverifikasi server. QRIS, Virtual Account, dan
+        ShopeePay di bawah adalah tampilan simulasi.
       </span>
     </div>
   );
@@ -559,6 +561,7 @@ export function PaymentPage() {
             Metode <strong className="font-semibold text-ink">{activePayment.channel}</strong> belum
             berhasil memproses pembayaran. Coba lagi atau pilih metode lain.
           </StatePanel>
+          <StripeCheckoutPanel order={targetOrder} payment={activePayment} />
           <SimulationPanel orderId={targetOrder.id} />
           <p className="text-center">
             <Link
@@ -659,6 +662,15 @@ export function PaymentPage() {
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Salin Nominal</span>
               </button>
+            </div>
+
+            {/* Gateway pembayaran sungguhan (Stripe Checkout) */}
+            <StripeCheckoutPanel order={targetOrder} payment={activePayment} />
+
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+              <span className="h-px flex-1 bg-line" aria-hidden="true" />
+              <span>Simulasi {activePayment.channel}</span>
+              <span className="h-px flex-1 bg-line" aria-hidden="true" />
             </div>
 
             {/* Instruksi sesuai metode */}
