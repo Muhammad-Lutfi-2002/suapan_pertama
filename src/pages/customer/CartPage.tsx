@@ -15,6 +15,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { formatDateID, formatRupiah } from '../../utils/format';
 import { FoodImage } from '../../components/common/FoodImage';
+import { OrderNoticeBanner } from '../../components/common/OrderNoticeStack';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { CartItem } from '../../types';
 
@@ -51,22 +52,25 @@ export function CartPage() {
 
   if (cart.length === 0) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center bg-canvas px-4 py-10">
-        <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
-          <Rantang className="mx-auto mb-4 h-28 w-24" />
-          <h1 className="page-title">
-            Keranjang Belanja Kosong
-          </h1>
-          <p className="mb-6 mt-2 text-sm leading-relaxed text-muted">
-            Belum ada masakan rumahan yang dipilih. Yuk lihat Menu Hari Ini atau jelajahi katalog lengkap kami.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-            <ButtonLink to="/menu-hari-ini" size="lg">
-              Lihat Menu Hari Ini
-            </ButtonLink>
-            <ButtonLink to="/menu" size="lg" variant="secondary">
-              Jelajahi Katalog
-            </ButtonLink>
+      <div className="flex min-h-[70vh] flex-col items-center justify-center bg-canvas px-4 py-10">
+        <div className="w-full max-w-md space-y-4">
+          <OrderNoticeBanner />
+          <div className="rounded-2xl border border-line bg-white p-6 text-center sm:p-8">
+            <Rantang className="mx-auto mb-4 h-28 w-24" />
+            <h1 className="page-title">
+              Keranjang Belanja Kosong
+            </h1>
+            <p className="mb-6 mt-2 text-sm leading-relaxed text-muted">
+              Belum ada masakan rumahan yang dipilih. Yuk lihat Menu Hari Ini atau jelajahi katalog lengkap kami.
+            </p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+              <ButtonLink to="/menu-hari-ini" size="lg">
+                Lihat Menu Hari Ini
+              </ButtonLink>
+              <ButtonLink to="/menu" size="lg" variant="secondary">
+                Jelajahi Katalog
+              </ButtonLink>
+            </div>
           </div>
         </div>
       </div>
@@ -76,6 +80,7 @@ export function CartPage() {
   return (
     <div className="min-h-screen bg-canvas py-5 md:py-10">
       <div className="mx-auto max-w-[1200px] space-y-5 px-4 md:space-y-6 md:px-6">
+        <OrderNoticeBanner />
         <div>
           <h1 className="page-title">
             Keranjang Belanja
