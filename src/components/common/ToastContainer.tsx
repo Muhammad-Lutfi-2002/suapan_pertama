@@ -103,7 +103,7 @@ export function ToastContainer() {
   return (
     <div
       aria-label="Notifikasi"
-      className="pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-[70] mx-auto flex w-full max-w-sm flex-col items-center gap-2 px-3 md:inset-x-auto md:bottom-6 md:right-5 md:top-auto md:mx-0 md:items-end md:px-0"
+      className="pointer-events-none fixed inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-[70] mx-auto flex w-full max-w-sm flex-col items-center gap-2 px-3 md:inset-x-auto md:right-5 md:top-20 md:mx-0 md:items-end md:px-0 lg:top-24"
     >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => (

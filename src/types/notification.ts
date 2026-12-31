@@ -1,3 +1,5 @@
+import type { OrderStatus } from './index';
+
 export type NotificationCategory = 'order' | 'payment' | 'promo' | 'account' | 'system';
 
 export type NotificationTone = 'success' | 'error' | 'warning' | 'info';
@@ -17,6 +19,10 @@ export interface AppNotification {
   readAt: string | null;
   link?: string;
   linkLabel?: string;
+  /** Pesanan terkait, dipakai kartu notifikasi kontekstual pesanan. */
+  orderId?: string;
+  /** Status pesanan saat notifikasi dibuat. */
+  orderStatus?: OrderStatus;
 }
 
 export interface ToastAction {
@@ -49,6 +55,8 @@ export interface NotifyInput {
   message: string;
   link?: string;
   linkLabel?: string;
+  orderId?: string;
+  orderStatus?: OrderStatus;
   /** Mirror the notification as a toast. Defaults to true. */
   toast?: boolean;
 }

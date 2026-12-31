@@ -407,6 +407,20 @@
   }
 }
 
+/* Kartu kabar pesanan di ponsel/tablet duduk di atas navigasi bawah dan ikut naik
+   saat bilah keranjang atau bilah CTA sedang tampil, agar tidak menutupinya. */
+@media (max-width: 1023px) {
+  .order-notice-stack {
+    bottom: calc(var(--bottom-nav-offset) + 0.625rem);
+  }
+  body:has(.cart-bar) .order-notice-stack {
+    bottom: calc(var(--bottom-nav-offset) + 5rem);
+  }
+  body:has(.cta-bar) .order-notice-stack {
+    bottom: calc(var(--bottom-nav-offset) + 5.25rem);
+  }
+}
+
 /* Area sentuh minimum 44px untuk kontrol ikon kecil di layar sentuh */
 @media (pointer: coarse) {
   .tap-target {

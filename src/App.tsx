@@ -17,6 +17,7 @@ const ProductDetailPage = lazy(() => import('./pages/customer/ProductDetailPage'
 const CartPage = lazy(() => import('./pages/customer/CartPage').then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import('./pages/customer/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
 const PaymentPage = lazy(() => import('./pages/customer/PaymentPage').then((m) => ({ default: m.PaymentPage })));
+const OrderPlacedPage = lazy(() => import('./pages/customer/OrderPlacedPage').then((m) => ({ default: m.OrderPlacedPage })));
 const OrdersPage = lazy(() => import('./pages/customer/OrdersPage').then((m) => ({ default: m.OrdersPage })));
 const OrderTrackingDetailPage = lazy(() => import('./pages/customer/OrderTrackingDetailPage').then((m) => ({ default: m.OrderTrackingDetailPage })));
 const ProfilePage = lazy(() => import('./pages/customer/ProfilePage').then((m) => ({ default: m.ProfilePage })));
@@ -48,7 +49,7 @@ const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage').then((m) 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const titles: Record<string, string> = { menu: 'Menu', 'menu-hari-ini': 'Menu Hari Ini', cart: 'Keranjang', checkout: 'Checkout', payment: 'Pembayaran', orders: 'Pesanan', profile: 'Akun', about: 'Tentang Kami', contact: 'Kontak', admin: 'Admin', 'design-system': 'Fondasi Visual' };
+    const titles: Record<string, string> = { menu: 'Menu', 'menu-hari-ini': 'Menu Hari Ini', cart: 'Keranjang', checkout: 'Checkout', payment: 'Pembayaran', 'order-confirmation': 'Pesanan Dibuat', orders: 'Pesanan', profile: 'Akun', about: 'Tentang Kami', contact: 'Kontak', admin: 'Admin', 'design-system': 'Fondasi Visual' };
     const title = titles[pathname.split('/')[1]];
     document.title = title ? `${title} | Suapan Pertama` : 'Suapan Pertama — Masakan Rumahan & Katering Harian';
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
@@ -75,6 +76,7 @@ export default function App() {
             <Route path="/menu-hari-ini" element={<TodayMenuPage />} />
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order-confirmation/:orderId" element={<OrderPlacedPage />} />
             <Route path="/payment" element={<PaymentPage />} />
             <Route path="/payment/:orderId" element={<PaymentPage />} />
             <Route path="/orders" element={<OrdersPage />} />

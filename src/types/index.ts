@@ -196,6 +196,7 @@ export interface Order {
   customerEmail?: string;
   serviceType: DeliveryMethodCode;
   serviceDate: string;
+  zoneId?: string;
   slotLabel: string;
   status: OrderStatus;
   subtotal: number;

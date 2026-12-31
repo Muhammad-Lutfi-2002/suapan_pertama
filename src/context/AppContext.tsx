@@ -129,6 +129,8 @@ interface PersistedState {
   adminSession: AdminSession | null;
   notifications: AppNotification[];
   pushEnabled: boolean;
+  /** Pembayaran yang animasi suksesnya sudah pernah ditampilkan. */
+  celebratedPaymentIds: string[];
 }
 
 const STORAGE_KEY = 'suapan_pertama_frontend_v1';
@@ -225,6 +227,7 @@ const defaultState: PersistedState = {
   },
   notifications: [],
   pushEnabled: false,
+  celebratedPaymentIds: [],
 };
 
 function loadInitialState(): PersistedState {
@@ -274,7 +277,14 @@ interface AppContextValue extends PersistedState {
   // Checkout & Payment Actions
   createOrder: (payload: CheckoutPayload) => { ok: boolean; order?: Order; error?: string };
   simulatePaymentResult: (orderId: string, result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA') => void;
+  applyGatewayPaymentResult: (
+    orderId: string,
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA',
+    meta?: { providerRef?: string; paidAt?: string }
+  ) => void;
+  attachGatewayReference: (orderId: string, providerRef: string) => void;
   changePaymentMethod: (orderId: string, method: PaymentMethod, channel: string) => void;
+  markPaymentCelebrated: (paymentId: string) => void;
 
   // Order Tracking & Customer Actions
   updateOrderStatus: (orderId: string, nextStatus: OrderStatus, reason?: string, returnStock?: boolean) => boolean;
@@ -351,6 +361,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // ignore quota errors
     }
   }, [state]);
+
+  // Sinkronisasi real-time antar tab/perangkat yang membuka toko ini:
+  // perubahan dari admin (tab lain) langsung mengalir ke tab pelanggan.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue) as Partial<PersistedState>;
+        setState({ ...defaultState, ...parsed });
+      } catch {
+        // abaikan payload rusak
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     if (typeof Notification === 'undefined') return;
@@ -446,6 +472,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         readAt: null,
         link: input.link,
         linkLabel: input.linkLabel,
+        orderId: input.orderId,
+        orderStatus: input.orderStatus,
       };
       setState((prev) => ({
         ...prev,
@@ -466,6 +494,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [pushNotificationOut, showToast]
   );
+
+  const markPaymentCelebrated = useCallback((paymentId: string) => {
+    setState((prev) =>
+      prev.celebratedPaymentIds.includes(paymentId)
+        ? prev
+        : {
+            ...prev,
+            celebratedPaymentIds: [...prev.celebratedPaymentIds, paymentId].slice(-60),
+          }
+    );
+  }, []);
 
   const markNotificationRead = useCallback((id: string) => {
     setState((prev) => ({
@@ -898,6 +937,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       customerEmail: payload.customerEmail,
       serviceType: payload.deliveryMethod,
       serviceDate: payload.serviceDate,
+      zoneId: payload.zoneId,
       slotLabel: payload.slotLabel,
       status: isZeroTotal ? 'PEMBAYARAN_BERHASIL' : 'MENUNGGU_PEMBAYARAN',
       subtotal,
@@ -1074,6 +1114,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: `Pesanan ${orderNumber} langsung terkonfirmasi tanpa pembayaran.`,
         link: `/orders/${orderId}`,
         linkLabel: 'Lacak pesanan',
+        orderId,
+        orderStatus: 'PEMBAYARAN_BERHASIL',
+        toast: false,
       });
     } else {
       notify({
@@ -1083,6 +1126,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: `Selesaikan pembayaran untuk pesanan ${orderNumber} sebelum batas waktu.`,
         link: `/payment/${orderId}`,
         linkLabel: 'Lanjut bayar',
+        orderId,
+        orderStatus: 'MENUNGGU_PEMBAYARAN',
+        toast: false,
       });
     }
 
@@ -1100,15 +1146,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, order: newOrder };
   };
 
-  const simulatePaymentResult = (
+  const applyPaymentResult = (
     orderId: string,
-    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA'
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA',
+    source: 'demo' | 'stripe' = 'demo',
+    meta?: { providerRef?: string; paidAt?: string }
   ) => {
     const nowIso = new Date().toISOString();
+    const paidAtIso = meta?.paidAt ?? nowIso;
+    const gatewayLabel = source === 'stripe' ? 'Stripe Checkout' : 'Demo Payment Gateway';
     setState((prev) => {
       const order = prev.orders.find((o) => o.id === orderId);
       if (!order) return prev;
-      if (order.status !== 'MENUNGGU_PEMBAYARAN' && result !== 'BERHASIL') return prev;
+      if (result === 'BERHASIL') {
+        if (order.paidAt) return prev;
+        if (order.status !== 'MENUNGGU_PEMBAYARAN' && order.status !== 'KEDALUWARSA') return prev;
+      } else if (order.status !== 'MENUNGGU_PEMBAYARAN') {
+        return prev;
+      }
 
       const nextInventory = [...prev.inventory];
       const newMovements: StockMovement[] = [];
@@ -1143,8 +1198,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                 0,
                 nextInventory[idx].quotaTotal - nextInventory[idx].soldQty - nextInventory[idx].reservedQty
               ),
-              reason: 'Simulasi pembayaran berhasil (COMMIT)',
-              actorName: 'Demo Payment Gateway',
+              reason:
+                source === 'stripe'
+                  ? 'Pembayaran terverifikasi gateway (COMMIT)'
+                  : 'Simulasi pembayaran berhasil (COMMIT)',
+              actorName: gatewayLabel,
               createdAt: nowIso,
             });
           }
@@ -1193,7 +1251,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ? {
               ...o,
               status: nextOrderStatus,
-              paidAt: result === 'BERHASIL' ? nowIso : o.paidAt,
+              paidAt: result === 'BERHASIL' ? paidAtIso : o.paidAt,
               statusHistory:
                 nextOrderStatus !== o.status
                   ? [
@@ -1202,10 +1260,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                         id: `osh-${Date.now()}`,
                         fromStatus: o.status,
                         toStatus: nextOrderStatus,
-                        actorName: 'Simulasi Payment Gateway',
+                        actorName: source === 'stripe' ? 'Payment Gateway' : 'Simulasi Payment Gateway',
                         reason:
                           result === 'BERHASIL'
-                            ? 'Simulasi pembayaran sukses'
+                            ? source === 'stripe'
+                              ? 'Pembayaran terverifikasi oleh gateway'
+                              : 'Simulasi pembayaran sukses'
                             : 'Batas waktu pembayaran habis',
                         createdAt: nowIso,
                       },
@@ -1216,11 +1276,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
 
       const nextPayments = prev.payments.map((p) =>
-        p.orderId === orderId && p.status === 'PENDING'
+        p.orderId === orderId &&
+        (p.status === 'PENDING' ||
+          (result === 'BERHASIL' && (p.status === 'GAGAL' || p.status === 'KEDALUWARSA')))
           ? {
               ...p,
               status: result,
-              paidAt: result === 'BERHASIL' ? nowIso : undefined,
+              paidAt: result === 'BERHASIL' ? paidAtIso : undefined,
+              provider: source === 'stripe' ? 'Stripe Checkout' : p.provider,
+              providerRef: meta?.providerRef ?? p.providerRef,
             }
           : p
       );
@@ -1252,6 +1316,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: `Pembayaran ${paidOrder?.orderNumber ?? ''} berhasil dikonfirmasi. Pesanan diteruskan ke dapur.`,
         link: `/orders/${orderId}`,
         linkLabel: 'Lacak pesanan',
+        orderId,
+        orderStatus: 'PEMBAYARAN_BERHASIL',
+        toast: false,
       });
       if (paidOrder) {
         notify({
@@ -1273,6 +1340,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: 'Anda dapat mencoba lagi atau mengganti metode pembayaran.',
         link: `/payment/${orderId}`,
         linkLabel: 'Coba lagi',
+        orderId,
+        toast: false,
       });
     } else {
       notify({
@@ -1282,8 +1351,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: 'Batas waktu pembayaran habis dan stok pesanan telah dilepas kembali.',
         link: `/orders/${orderId}`,
         linkLabel: 'Lihat pesanan',
+        orderId,
+        orderStatus: 'KEDALUWARSA',
+        toast: false,
       });
     }
+  };
+
+  const simulatePaymentResult = (
+    orderId: string,
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA'
+  ) => applyPaymentResult(orderId, result, 'demo');
+
+  const applyGatewayPaymentResult = (
+    orderId: string,
+    result: 'BERHASIL' | 'GAGAL' | 'KEDALUWARSA',
+    meta?: { providerRef?: string; paidAt?: string }
+  ) => applyPaymentResult(orderId, result, 'stripe', meta);
+
+  const attachGatewayReference = (orderId: string, providerRef: string) => {
+    setState((prev) => {
+      let changed = false;
+      const nextPayments = prev.payments.map((p) => {
+        if (p.orderId !== orderId || p.providerRef === providerRef) return p;
+        if (p.status !== 'PENDING' && p.status !== 'GAGAL') return p;
+        changed = true;
+        return { ...p, provider: 'Stripe Checkout', providerRef };
+      });
+      return changed ? { ...prev, payments: nextPayments } : prev;
+    });
   };
 
   const changePaymentMethod = (orderId: string, method: PaymentMethod, channel: string) => {
@@ -1469,11 +1565,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
     });
 
-    showToast(`Status pesanan ${order.orderNumber} diperbarui.`, 'success', {
-      title: 'Status pesanan disimpan',
-      dedupeKey: `order-status-${orderId}-${nextStatus}`,
-      action: { label: 'Lihat pesanan', to: `/orders/${order.id}` },
-    });
+    // Toast hanya relevan di panel admin; pelanggan menerima kartu notifikasi kontekstual.
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+      showToast(`Status pesanan ${order.orderNumber} diperbarui.`, 'success', {
+        title: 'Status pesanan disimpan',
+        dedupeKey: `order-status-${orderId}-${nextStatus}`,
+        action: { label: 'Lihat pesanan', to: `/orders/${order.id}` },
+      });
+    }
     const notice = ORDER_STATUS_NOTICES[nextStatus];
     if (notice) {
       notify({
@@ -1484,6 +1583,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: `Pesanan ${order.orderNumber}: ${notice.message}`,
         link: `/orders/${order.id}`,
         linkLabel: 'Lacak pesanan',
+        orderId: order.id,
+        orderStatus: nextStatus,
         toast: false,
       });
       notify({
@@ -2054,6 +2155,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: `Pesanan ${assignedDelivery.orderNumber}: ${payload.courierName} akan mengantar pesanan Anda.`,
         link: `/orders/${assignedDelivery.orderId}`,
         linkLabel: 'Lacak pesanan',
+        orderId: assignedDelivery.orderId,
         toast: false,
       });
     }
@@ -2131,6 +2233,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         message: `Pesanan ${delivery.orderNumber}: ${note?.trim() || deliveryNotice.message}`,
         link: `/orders/${delivery.orderId}`,
         linkLabel: 'Lacak pesanan',
+        orderId: delivery.orderId,
+        orderStatus:
+          status === 'PICKED_UP' || status === 'ON_DELIVERY'
+            ? 'DIKIRIM'
+            : status === 'DELIVERED'
+              ? 'SELESAI'
+              : state.orders.find((o) => o.id === delivery.orderId)?.status,
         toast: false,
       });
     }
@@ -2308,6 +2417,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           message: `Pesanan ${payment.orderNumber}: ${note.trim() || copy.message}`,
           link: `/orders/${payment.orderId}`,
           linkLabel: 'Lihat pesanan',
+          orderId: payment.orderId,
           toast: false,
         });
       }
@@ -2342,7 +2452,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         clearCartByDate,
         createOrder,
         simulatePaymentResult,
+        applyGatewayPaymentResult,
+        attachGatewayReference,
         changePaymentMethod,
+        markPaymentCelebrated,
         updateOrderStatus,
         reorderToCart,
         submitReview,
